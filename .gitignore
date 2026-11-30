@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+dist/
+build/
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Data, checkpoints, and run artifacts
+data/raw/
+data/processed/
+checkpoints/
+outputs/
+wandb/
+*.nc
+*.nc4
+*.tif
+*.tiff
+*.zarr/
+*.pt
+*.pth
+*.ckpt
+*.npz
+
+# OS & editor
+.DS_Store
+.vscode/
+.idea/
+*.swp

@@ -1,0 +1,54 @@
+# Full 1 km resolution configuration
+experiment:
+  name: tabsd_1km_main
+  seed: 42
+  target_variable: TabsD
+
+data:
+  resolution_km: 1
+  padded_shape: [256, 384]
+  train_years: [1991, 2017]
+  val_years: [2018, 2020]
+  test_years: [2021, 2024]
+  use_residual_target: false
+  terrain_features:
+    - elevation
+    - slope
+    - aspect_sin
+    - aspect_cos
+    - norm_x
+    - norm_y
+    - valid_mask
+
+model:
+  type: unet2d_otcfm
+  base_channels: 32
+  channel_mults: [1, 2, 4, 4]
+  num_res_blocks: 2
+  attention_resolutions: [16, 8]
+  use_calendar_conditioning: true
+  dropout: 0.0
+
+training:
+  epochs: 100
+  batch_size: 16
+  lr: 2.0e-4
+  weight_decay: 1.0e-4
+  ema_decay: 0.999
+  grad_clip_norm: 1.0
+  precision: float32
+
+guidance:
+  method: flow_dps  # flow_dps | pnp_flow
+  num_steps: 30
+  ensemble_size: 16
+  obs_noise_std: 0.2
+  guidance_scale: 1.0
+
+eval:
+  holdout_fractions: [0.2, 0.5, 0.8]
+  num_random_seeds: 3
+  high_altitude_threshold_m: 1500.0
+  regimes:
+    - grid_consistent
+    - real_station
