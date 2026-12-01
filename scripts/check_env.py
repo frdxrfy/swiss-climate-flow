@@ -61,7 +61,10 @@ def main() -> None:
         nn.Conv2d(32, 1, kernel_size=3, padding=1),
     ).to(device)
 
-    for label, shape in [("2 km (128x192, B=16)", (16, 8, 128, 192)), ("1 km (256x384, B=8)", (8, 8, 256, 384))]:
+    for label, shape in [
+        ("2 km (128x192, B=16)", (16, 8, 128, 192)),
+        ("1 km (256x384, B=8)", (8, 8, 256, 384)),
+    ]:
         x = torch.randn(*shape, device=device)
         # Warmup
         loss = net(x).pow(2).mean()

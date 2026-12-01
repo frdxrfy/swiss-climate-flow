@@ -7,9 +7,9 @@ experiment:
 data:
   resolution_km: 1
   padded_shape: [256, 384]
-  train_years: [1991, 2017]
-  val_years: [2018, 2020]
-  test_years: [2021, 2024]
+  train_years: [1991, 2018]
+  val_years: [2019, 2021]
+  test_years: [2022, 2024]
   use_residual_target: false
   terrain_features:
     - elevation
@@ -22,19 +22,20 @@ data:
 
 model:
   type: unet2d_otcfm
-  base_channels: 32
-  channel_mults: [1, 2, 4, 4]
+  patch_size: 4
+  base_channels: 48
+  channel_mults: [1, 2, 4]
   num_res_blocks: 2
-  attention_resolutions: [16, 8]
+  attention_resolutions: [16]
   use_calendar_conditioning: true
   dropout: 0.0
 
 training:
-  epochs: 100
+  epochs: 50
   batch_size: 16
-  lr: 2.0e-4
+  lr: 3.0e-4
   weight_decay: 1.0e-4
-  ema_decay: 0.999
+  ema_decay: 0.995
   grad_clip_norm: 1.0
   precision: float32
 
