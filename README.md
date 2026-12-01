@@ -1,75 +1,105 @@
 # Swiss Climate Field Reconstruction via Flow Matching
 
-MSc Generative AI course project: reconstructing daily $1\,\text{km} \times 1\,\text{km}$ temperature (`TabsD`) — and optionally precipitation (`RhiresD`) — maps across Switzerland from sparse `SwissMetNet` ground station measurements using MeteoSwiss Open Government Data (OGD).
+This project reconstructs daily Swiss temperature maps from sparse ground station measurements. We train a terrain-conditioned Flow Matching model on historical daily gridded fields (`TabsD`). At inference time, we apply training-free guidance (`FlowDPS` and `PnP-Flow`) to match observed `SwissMetNet` station values. We compare all reconstructions against Ordinary Kriging (`OK`) and Kriging with External Drift (`KED`).
 
-We train a **terrain- and season-conditioned Optimal Transport Conditional Flow Matching (OT-CFM)** prior on historical daily gridded climate analyses (`1991–2018`), apply **inference-time guidance** (**FlowDPS / $\Pi$GDM-style** gradient guidance and **PnP-Flow**) to constrain generated spatial fields to match observed stations, and benchmark against **Ordinary Kriging (OK)** and **Kriging with External Drift (KED)** across held-out station experiments.
+## Glossary
 
-See [docs/OPERATING_PLAN.md](docs/OPERATING_PLAN.md) for the full operating plan and 14-day schedule.
+- **TabsD:** MeteoSwiss daily mean temperature analysis on a 1 km Swiss LV95 grid.
+- **SwissMetNet:** MeteoSwiss automatic ground weather station network (`tre200d0` daily mean temperature).
+- **OK:** Ordinary Kriging baseline using station coordinates only.
+- **KED:** Kriging with External Drift baseline using elevation and coordinates as a linear trend.
+- **FlowDPS:** Gradient-based posterior guidance for Flow Matching models.
+- **PnP-Flow:** Gradient-free proximal guidance for Flow Matching models.
+- **RMSE:** Root Mean Squared Error in degrees Celsius. Lower values mean better accuracy.
+- **CRPS:** Continuous Ranked Probability Score in degrees Celsius. Lower values mean better uncertainty estimates.
 
-## Quickstart & End-to-End Pipeline
+## Quick Start (Offline Evaluation on Bundled Cases)
 
-```bash
-# 1. Install dependencies
-uv sync
+The `cases/` directory contains 12 real `dev` days (the 15th of each month in 2020), 148 aligned stations, terrain features, and `float16` EMA weights. You can run the full evaluation loop offline without downloading the 4.4 GB raw archive.
 
-# 2. Verify PyTorch MPS/CUDA/CPU and core geo/ML packages
-uv run python scripts/check_env.py
-uv run pytest
+1. Install Python dependencies:
+   ```bash
+   uv sync
+   ```
+2. Run the unit tests:
+   ```bash
+   uv run pytest
+   ```
+3. Run the evaluation loop on the 12 bundled `dev` cases (50% hidden stations):
+   ```bash
+   uv run python scripts/run_eval.py --mode sample
+   ```
+4. Append new runs to `log.csv` with the `--append-log` flag:
+   ```bash
+   uv run python scripts/run_eval.py --mode sample --append-log
+   ```
 
-# 3. Download MeteoSwiss TabsD (1991-2024), SwissMetNet daily CSVs, and aligned 1 km DEM
-uv run python scripts/download_ogd.py --start-year 1991 --end-year 2024
+The script prints held-out station `RMSE`, `CRPS`, 90% interval coverage, full-grid `RMSE`, spatial gradient ratio, and `PSD` error for `OK`, `KED`, `PnP-Flow`, and `FlowDPS`. On Apple M4 Pro (`mps`), all four methods finish in under 45 seconds. On CPU, pass `--methods ok ked` for a 2-second Kriging run, or `--ensemble-size 4` to run Flow Matching faster.
 
-# 4. Preprocess into aligned 1 km & 2 km datasets + station tables + EDA
-uv run python scripts/preprocess.py
+## Full Pipeline Reproduction (1991 to 2024)
 
-# 5. Run 2 km Kriging baselines (OK & KED across all hold-out splits and both regimes)
-uv run python scripts/run_kriging.py
+Run these commands to rebuild the complete 34-year dataset (12,419 days) and retrain from scratch:
 
-# 6. Train terrain- & calendar-conditioned 2 km OT-CFM prior (~69 min on Mac M4 Pro MPS)
-uv run python scripts/train_fm.py --config configs/tabsd_2km.yaml
+1. Verify PyTorch device and geospatial imports:
+   ```bash
+   uv run python scripts/check_env.py
+   ```
+2. Download `TabsD` (1991 to 2024), `SwissMetNet` daily CSV files, and the aligned 1 km swisstopo DEM:
+   ```bash
+   uv run python scripts/download_ogd.py --start-year 1991 --end-year 2024
+   ```
+3. Align coordinates, compute 7 terrain channels, and build the 1 km and 2 km datasets:
+   ```bash
+   uv run python scripts/preprocess.py
+   ```
+4. Run the full 36-day `dev` Kriging benchmark across all 11 hold-out splits and both regimes:
+   ```bash
+   uv run python scripts/run_kriging.py
+   ```
+5. Train the 2 km terrain-conditioned Flow Matching model (35 epochs, about 69 minutes on Apple M4 Pro):
+   ```bash
+   uv run python scripts/train_fm.py --config configs/tabsd_2km.yaml
+   ```
+6. Run the full 36-day `dev` guidance benchmark and create all comparison plots:
+   ```bash
+   uv run python scripts/run_guidance.py --skip-tune
+   ```
 
-# 7. Run FlowDPS & PnP-Flow guided inference benchmark + generate comparison figures
-uv run python scripts/run_guidance.py --skip-tune
-```
+## Experiment Log and Packaging
 
-## 2 km Validation MVP Highlights (36 Seasonally Stratified Val Days, 2019–2021)
+- `log.csv` tracks one row per run using these columns: `date,commit,label,split,cases,partial,mean_score,correct,cost_usd,note`.
+- All `dev` runs use 2019 to 2021. The `test` split (2022 to 2024) remains untouched until final evaluation.
+- Run `uv run python scripts/build_milestone_zip.py` to build a clean zip archive without `.venv/`, `.env`, `data/`, or `outputs/`.
 
-| Regime | Split | OK RMSE | KED RMSE | **FM-FlowDPS RMSE** | KED Grid RMSE | **FM-FlowDPS Grid RMSE** |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| Grid-Consistent | Random 20% hidden | 3.085 °C | 1.183 °C | **0.733 °C** | 0.969 °C | **0.591 °C** |
-| Grid-Consistent | Random 50% hidden | 2.869 °C | 1.113 °C | **0.775 °C** | 1.038 °C | **0.714 °C** |
-| Grid-Consistent | Random 80% hidden | 3.043 °C | 1.234 °C | **0.909 °C** | 1.183 °C | **0.874 °C** |
-| Grid-Consistent | Regional (Valais) | 3.281 °C | 1.254 °C | **1.123 °C** | 0.968 °C | **0.716 °C** |
-| Grid-Consistent | High-Alt (>1500 m) | 5.407 °C | 1.547 °C | **1.456 °C** | 1.151 °C | **1.063 °C** |
-| Real Stations | Random 50% hidden | 3.742 °C | 1.442 °C | 1.573 °C* | 1.162 °C | **0.903 °C** |
+## Current 2 km Dev Results (36 Days, 50% Hidden Stations)
 
-*\*On real stations at 2 km, raw station RMSE reflects a `166 m` mean elevation offset between point stations and 2 km cell averages (`1.39 °C` irreducible grid-vs-station RMSE), whereas `FM-FlowDPS` still cuts full-grid RMSE by **22%** vs. KED.*
+| Regime | Method | Station RMSE (°C) | Station CRPS (°C) | Full-Grid RMSE (°C) | PSD Log10 Error |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| Grid-consistent | OK | 2.869 | 1.559 | 3.009 | 1.023 |
+| Grid-consistent | KED | 1.113 | 0.554 | 1.038 | 0.041 |
+| Grid-consistent | PnP-Flow | 1.657 | 0.999 | 1.714 | 0.030 |
+| Grid-consistent | **FlowDPS** | **0.775** | **0.413** | **0.714** | **0.005** |
+| Real stations | OK | 3.742 | 2.017 | 3.444 | 1.223 |
+| Real stations | KED | **1.442** | **0.712** | 1.162 | 0.057 |
+| Real stations | **FlowDPS** | 1.573 | 0.910 | **0.903** | **0.036** |
 
-## Repository Structure
+Read [docs/TEAMMATE_REPORT.md](docs/TEAMMATE_REPORT.md) for all 6 diagnostic plots, challenges, and Week 2 tasks. Read [docs/OPERATING_PLAN.md](docs/OPERATING_PLAN.md) for the full project schedule.
+
+## Repository Layout
 
 ```text
 swiss-climate-flow/
-├── configs/                  # Experiment configs (tabsd_2km.yaml, tabsd_1km.yaml)
-├── docs/                     # Operating plan & project notes
-├── notebooks/                # EDA & custom presentation figures
-├── scripts/
-│   ├── check_env.py          # MPS/CUDA/CPU and geospatial import check
-│   ├── download_ogd.py       # MeteoSwiss OGD STAC + swisstopo DEM downloader
-│   ├── preprocess.py         # LV95 alignment, terrain features, 1 km & 2 km datasets
-│   ├── run_kriging.py        # Ordinary Kriging (OK) & KED validation benchmark
-│   ├── train_fm.py           # OT-CFM 2D U-Net training & unconditional audit
-│   └── run_guidance.py       # FlowDPS & PnP-Flow guidance benchmark + figures
-├── src/swiss_climate_flow/
-│   ├── data/                 # Preprocessing, LV95 geometry, differentiable bilinear A(x)
-│   ├── models/               # Terrain-conditioned Patch U-Net & masked OT-CFM
-│   ├── guidance/             # FlowDPS (PiGDM-style) & PnP-Flow samplers
-│   ├── baselines/            # Ordinary Kriging & Ridge-stabilized KED
-│   ├── eval/                 # Hold-out splits & RMSE/CRPS/Coverage/PSD metrics
-│   └── utils.py              # Device selection, seeding, YAML loading
-└── tests/                    # Unit & smoke tests
+├── cases/                    # Bundled 12-day dev sample and fp16 EMA weights (~10 MB)
+├── configs/                  # YAML configs for 2 km and 1 km experiments
+├── docs/                     # Operating plan, teammate report, and benchmark plots
+├── scripts/                  # CLI scripts for data, training, evaluation, and zip export
+├── src/swiss_climate_flow/   # Core library (data, models, guidance, baselines, eval)
+├── tests/                    # Automated pytest checks
+├── log.csv                   # Experiment run log
+└── pyproject.toml            # Project metadata and locked dependencies
 ```
 
-## Data Sources & Attribution
+## Data Attribution
 
-- **MeteoSwiss Open Government Data (OGD)**: `ch.meteoschweiz.ogd-surface-derived-grid` (`TabsD`) and `ch.meteoschweiz.ogd-smn` (`SwissMetNet`), accessed via `https://data.geo.admin.ch/api/stac/v1`. Source: MeteoSwiss.
-- **swisstopo Elevation**: `ch.swisstopo.swissaltiregio` aligned to the MeteoSwiss 1 km LV95 (`EPSG:2056`) grid. Source: swisstopo.
+- **MeteoSwiss Open Government Data:** Collections `ch.meteoschweiz.ogd-surface-derived-grid` and `ch.meteoschweiz.ogd-smn` at `https://data.geo.admin.ch/api/stac/v1`. Source: MeteoSwiss.
+- **swisstopo Elevation:** Collection `ch.swisstopo.swissaltiregio` aligned to the 1 km LV95 (`EPSG:2056`) grid. Source: swisstopo.

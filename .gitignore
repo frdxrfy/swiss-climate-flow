@@ -12,7 +12,7 @@ build/
 # Notebooks
 .ipynb_checkpoints/
 
-# Data, checkpoints, and run artifacts
+# Data, checkpoints, and run artifacts (keep small Milestone 1 sample bundle in cases/)
 data/raw/
 data/processed/
 checkpoints/
@@ -27,6 +27,10 @@ wandb/
 *.pth
 *.ckpt
 *.npz
+!cases/*.npz
+!cases/*.pt
+!cases/*.csv
+*.zip
 
 # OS & editor
 .DS_Store

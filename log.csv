@@ -1,0 +1,5 @@
+date,commit,label,split,cases,partial,mean_score,correct,cost_usd,note
+2026-12-01,24091f7,2km_ok_baseline,dev,36,yes,2.869,NA,0.00,"50% hidden grid-consistent station RMSE (C, lower is better); grid_rmse=3.009; crps=1.559; psd=1.023; real_grid_rmse=3.444"
+2026-12-01,24091f7,2km_ked_baseline,dev,36,yes,1.113,NA,0.00,"50% hidden grid-consistent station RMSE (C, lower is better); grid_rmse=1.038; crps=0.554; psd=0.041; real_grid_rmse=1.162"
+2026-12-01,24091f7,2km_fm_pnp_flow,dev,36,yes,1.657,NA,0.00,"Patch2 OT-CFM 35ep + PnP-Flow 80 steps K=16; 50% hidden station RMSE (C); grid_rmse=1.714; crps=0.999; psd=0.030"
+2026-12-01,24091f7,2km_fm_flow_dps,dev,36,yes,0.775,NA,0.00,"Patch2 OT-CFM 35ep + FlowDPS 40 steps K=16; 50% hidden station RMSE (C); grid_rmse=0.714; crps=0.413; psd=0.005; real_grid_rmse=0.903"
