@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Swiss Climate Field Reconstruction via Flow Matching — USI Lugano Poster</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  /* ============================================================
+     USI LUGANO SWISS GRAPHIC DESIGN PALETTE (Bruno Monguzzi)
+     Core: Black #111111, White #FFFFFF, Archival Gray #F3F3F0
+     Faculty of Informatics Official Color: #FFCC52 (Pantone 121U)
+     ============================================================ */
+  :root {
+    --black: #111111;
+    --ink: #1C1C1A;
+    --ink-muted: #52524E;
+    --gold: #FFCC52;
+    --gold-deep: #B57F00;
+    --gold-tint: #FFF9E6;
+    --slate: #2C4A6E;
+    --crimson: #A63A3A;
+    --bg: #F3F3F0;
+    --card-bg: #FFFFFF;
+    --border: #DFDFDA;
+    --gap: 7mm;
+    --pad: 15mm;
+    --font-scale: 2.12;
+  }
+
+  @page { size: 841mm 1189mm; margin: 0; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+    color: var(--ink);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body {
+    width: 841mm;
+    height: 1189mm;
+    background: var(--bg);
+    overflow: hidden;
+    transform-origin: top left;
+  }
+  #root {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-rows: auto 1fr;
+  }
+  @media screen {
+    html { background: #C8C8C4; overflow: hidden; width: 100vw; height: 100vh; }
+    body { position: absolute; box-shadow: 0 8px 40px rgba(0, 0, 0, .28); border-radius: 3px; }
+  }
+  @media print {
+    html { background: none; }
+    body { position: static; transform: none !important; box-shadow: none; border-radius: 0; }
+    .toolbar, .divider, .swap-handle, .drop-zone { display: none !important; }
+  }
+  body.preview .divider, body.preview .swap-handle, body.preview .drop-zone { display: none !important; }
+
+  /* === OFFICIAL USI SWISS HEADER === */
+  .header {
+    background: var(--black);
+    border-bottom: 5.5mm solid var(--gold);
+    padding: 13mm var(--pad) 12mm;
+    display: flex;
+    align-items: center;
+    gap: 13mm;
+  }
+  .header-logos {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .header-logos img {
+    height: 50mm;
+    width: 50mm;
+    object-fit: contain;
+    filter: brightness(0) invert(1);
+  }
+  .header-left {
+    flex: 1;
+    min-width: 0;
+  }
+  .header-kicker {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16pt;
+    font-weight: 600;
+    letter-spacing: 0.085em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 3.5mm;
+  }
+  .header h1 {
+    font-size: 51pt;
+    font-weight: 800;
+    letter-spacing: -0.028em;
+    line-height: 1.05;
+    color: #FFFFFF;
+    margin-bottom: 4.5mm;
+  }
+  .header .authors {
+    font-size: 24.5pt;
+    font-weight: 600;
+    color: #F4F4F0;
+    letter-spacing: -0.01em;
+  }
+  .header .authors span.sep {
+    color: var(--gold);
+    margin: 0 4mm;
+  }
+  .header .aff {
+    font-size: 18pt;
+    color: #C2C2BC;
+    margin-top: 2mm;
+    font-weight: 400;
+  }
+  .header-right {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2.5mm;
+    flex-shrink: 0;
+  }
+  .header-right .qr {
+    text-align: center;
+  }
+  .header-right .qr img {
+    width: 38mm;
+    height: 38mm;
+    border-radius: 2mm;
+    background: #FFFFFF;
+    padding: 2mm;
+    display: block;
+  }
+  .header-right .ql {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12pt;
+    color: var(--gold);
+    font-weight: 600;
+    margin-top: 2mm;
+  }
+
+  /* === 2-COLUMN VERTICAL POSTER BODY === */
+  .poster {
+    display: flex;
+    gap: var(--gap);
+    padding: 9mm var(--pad) 11mm;
+    min-height: 0;
+    flex: 1;
+    overflow: hidden;
+  }
+  .col {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* === DISCIPLINED SWISS ACADEMIC CARD === */
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--black);
+    border-radius: 2mm;
+    padding: 6.5mm 8mm;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 0;
+    flex: 0 0 auto;
+    position: relative;
+    transition: outline .15s;
+  }
+  .card.grow { flex: 1 1 0; }
+  .card.gold-top { border-top-color: var(--gold); }
+
+  .card h2 {
+    font-size: calc(14.6pt * var(--font-scale));
+    font-weight: 800;
+    letter-spacing: -0.022em;
+    color: var(--black);
+    padding-bottom: 2.4mm;
+    margin-bottom: 3.2mm;
+    border-bottom: 1.8px solid #EAEAE5;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 3mm;
+  }
+  .card h2 .num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: calc(11pt * var(--font-scale));
+    font-weight: 700;
+    background: var(--black);
+    color: var(--gold);
+    padding: 0.8mm 2.8mm;
+    border-radius: 1.2mm;
+  }
+
+  .card p {
+    font-size: calc(10.6pt * var(--font-scale));
+    line-height: 1.38;
+    color: var(--ink);
+    margin-bottom: 2.5mm;
+  }
+  .card p:last-child { margin-bottom: 0; }
+
+  .card ul, .card ol {
+    padding-left: 6.5mm;
+    margin-bottom: 2.5mm;
+    flex-shrink: 0;
+  }
+  .card li {
+    font-size: calc(10.3pt * var(--font-scale));
+    line-height: 1.36;
+    margin-bottom: 2.2mm;
+    color: var(--ink);
+  }
+  .card li:last-child { margin-bottom: 0; }
+  .card li b, .card p b { color: var(--black); font-weight: 700; }
+
+  /* Subtle Notion/Swiss Callout */
+  .hl {
+    background: var(--gold-tint);
+    border-left: 4.5px solid var(--gold);
+    padding: 3.5mm 4.8mm;
+    border-radius: 0 1.5mm 1.5mm 0;
+    margin-bottom: 3.2mm;
+    flex-shrink: 0;
+  }
+  .hl p {
+    font-size: calc(10.7pt * var(--font-scale));
+    line-height: 1.36;
+    font-weight: 500;
+    margin: 0;
+  }
+
+  /* Compact 4-step pipeline strip inside Method */
+  .pipe {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
+    align-items: center;
+    gap: 1.6mm;
+    margin-bottom: 3.5mm;
+    flex-shrink: 0;
+  }
+  .pipe-box {
+    background: #F7F7F5;
+    border: 1.2px solid #D8D8D2;
+    border-top: 3px solid var(--black);
+    border-radius: 1.4mm;
+    padding: 2.2mm 2.4mm;
+    text-align: center;
+  }
+  .pipe-box.accent {
+    background: var(--gold-tint);
+    border-top-color: var(--gold);
+  }
+  .pipe-title {
+    font-size: calc(8.4pt * var(--font-scale));
+    font-weight: 800;
+    color: var(--black);
+    line-height: 1.15;
+  }
+  .pipe-sub {
+    font-size: calc(7.4pt * var(--font-scale));
+    color: var(--ink-muted);
+    margin-top: 0.8mm;
+    line-height: 1.15;
+  }
+  .pipe-arr {
+    font-size: calc(11pt * var(--font-scale));
+    font-weight: 800;
+    color: var(--black);
+  }
+
+  /* Key metric strip inside results */
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3.8mm;
+    margin-bottom: 3.2mm;
+    flex-shrink: 0;
+  }
+  .stat-box {
+    background: #F7F7F5;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--black);
+    border-radius: 1.5mm;
+    padding: 2.8mm 3.8mm;
+  }
+  .stat-box.accent {
+    background: var(--gold-tint);
+    border-left-color: var(--gold);
+  }
+  .stat-val {
+    font-size: calc(16.8pt * var(--font-scale));
+    font-weight: 800;
+    color: var(--black);
+    letter-spacing: -0.022em;
+    line-height: 1.08;
+  }
+  .stat-lbl {
+    font-size: calc(8.2pt * var(--font-scale));
+    color: var(--ink-muted);
+    margin-top: 1.2mm;
+    line-height: 1.24;
+  }
+
+  /* Figures — zero whitespace waste via object-fit:contain */
+  .fig {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    margin: 1.8mm 0 0;
+  }
+  .fig-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .fig-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+  .fig .cap {
+    font-size: calc(8.8pt * var(--font-scale));
+    color: var(--ink-muted);
+    margin-top: 2mm;
+    line-height: 1.32;
+    flex-shrink: 0;
+  }
+  .fig .cap b { color: var(--black); }
+
+  /* Academic Booktabs Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: calc(9.0pt * var(--font-scale));
+    margin: 1.5mm 0 2.5mm;
+    flex-shrink: 0;
+  }
+  thead tr {
+    border-top: 2.2px solid var(--black);
+    border-bottom: 1.5px solid var(--black);
+  }
+  thead th {
+    background: #F7F7F5;
+    color: var(--black);
+    padding: 2.0mm 2.2mm;
+    text-align: left;
+    font-weight: 700;
+    font-size: calc(8.5pt * var(--font-scale));
+  }
+  thead th.num, tbody td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tbody td {
+    padding: 1.75mm 2.2mm;
+    border-bottom: 1px solid #EAEAE5;
+    color: var(--ink);
+  }
+  tbody tr:last-child td { border-bottom: 2.2px solid var(--black); }
+  tbody tr.highlight-row { background: var(--gold-tint); }
+  .best { font-weight: 800; color: var(--black); }
+  .delta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: calc(7.8pt * var(--font-scale));
+    color: var(--slate);
+    font-weight: 700;
+  }
+
+  /* Equations (KaTeX) */
+  .katex { font-size: calc(9.5pt * var(--font-scale)) !important; }
+  .eq {
+    background: #F7F7F5;
+    border-left: 4.5px solid var(--gold);
+    border-radius: 0 1.4mm 1.4mm 0;
+    padding: 3.0mm 3.5mm;
+    margin: 2.2mm 0 2.8mm;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .eq .katex { font-size: calc(9.4pt * var(--font-scale)) !important; }
+
+  /* Attribution / repo strip */
+  .meta-foot {
+    margin-top: auto;
+    padding-top: 2.5mm;
+    border-top: 1.5px solid #EAEAE5;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: calc(8.0pt * var(--font-scale));
+    color: var(--ink-muted);
+    display: flex;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  /* === POSTERSKILL INTERACTIVE EDITOR UI (hidden on print) === */
+  .toolbar { position: fixed; top: 10px; right: 10px; z-index: 1000; display: flex; gap: 6px; align-items: center; }
+  .toolbar button { font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 6px; border: 1px solid #ccc; cursor: pointer; background: #fff; color: #222; }
+  .toolbar button:hover { background: #f0f0ec; }
+
+  .card .swap-handle { position: absolute; top: 2.5mm; right: 2.5mm; width: 8mm; height: 8mm; background: var(--black); color: var(--gold); border-radius: 1.5mm; font-size: 10pt; text-align: center; line-height: 8mm; cursor: pointer; z-index: 10; user-select: none; opacity: .28; transition: opacity .15s, background .15s, transform .15s; }
+  .card .swap-handle:hover { opacity: .9; transform: scale(1.12); }
+  .card.swap-selected { outline: 3px solid var(--gold); outline-offset: -1px; }
+  .card.swap-selected .swap-handle { background: var(--gold); color: var(--black); opacity: 1; transform: scale(1.18); }
+
+  .divider { position: relative; z-index: 50; flex-shrink: 0; }
+  .divider::after { content: ''; position: absolute; background: rgba(17, 17, 17, .08); border-radius: 1.5mm; transition: background .15s; }
+  .divider:hover::after, .divider.active::after { background: rgba(255, 204, 82, .85); }
+  .col-resize { width: 7mm; cursor: col-resize; margin: 0 -3.5mm; }
+  .col-resize::after { top: 0; bottom: 0; left: 2mm; width: 3mm; }
+  .row-resize { height: 7mm; cursor: row-resize; margin: -3.5mm 0; }
+  .row-resize::after { left: 0; right: 0; top: 2mm; height: 3mm; }
+
+  .drop-zone { height: 0; position: relative; z-index: 60; transition: height .15s; }
+  .drop-zone.visible { height: 6mm; }
+  .drop-zone-inner { position: absolute; left: 2mm; right: 2mm; top: 0; bottom: 0; border-radius: 1.5mm; background: rgba(255, 204, 82, .22); border: 2px dashed var(--black); transition: background .15s; cursor: pointer; }
+  .drop-zone-inner:hover { background: rgba(255, 204, 82, .48); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useRef, useEffect, useCallback } = React;
+const MM = 3.7795275591;
+const POSTER_W_MM = 841;
+const POSTER_H_MM = 1189;
+
+const CARD_REGISTRY = {
+  motivation: {
+    num: '01',
+    title: 'Motivation & Problem Statement',
+    goldTop: true,
+    grow: false,
+    body: (
+      <>
+        <div className="hl">
+          <p>
+            <b>Core Question:</b> Can a single terrain-conditioned Flow Matching prior, constrained zero-shot at inference time, reconstruct daily 1 km Swiss temperature fields from sparse ground stations more accurately than operational Kriging?
+          </p>
+        </div>
+        <p>
+          High-resolution daily temperature grids are essential for Alpine hydrology, glaciology, and climate risk modeling, yet automatic station networks remain sparse and biased toward accessible valleys. Classical geostatistical interpolators such as <b>Ordinary Kriging (OK)</b> ignore topography entirely, while <b>Kriging with External Drift (KED)</b> assumes a single global linear elevation trend that breaks down during winter cold-pool inversions, valley fog, and Foehn events.
+        </p>
+        <ul>
+          <li><b>Zero-shot flexibility:</b> Unlike amortized conditional neural nets tied to a fixed station layout, one trained generative prior handles arbitrary missing-station patterns at inference time.</li>
+          <li><b>Probabilistic ensembles:</b> Drawing multiple posterior trajectories yields spatially coherent realizations and calibrated local uncertainty across unobserved mountain valleys.</li>
+        </ul>
+      </>
+    ),
+  },
+
+  data: {
+    num: '02',
+    title: 'Swiss Open Data & Evaluation Protocol',
+    goldTop: false,
+    grow: true,
+    body: (
+      <>
+        <div className="stat-row">
+          <div className="stat-box">
+            <div className="stat-val">12,419</div>
+            <div className="stat-lbl"><b>Daily Fields (1991–2024)</b><br />Train 28 yr · Val 3 yr · Test 3 yr</div>
+          </div>
+          <div className="stat-box">
+            <div className="stat-val">46,718</div>
+            <div className="stat-lbl"><b>Valid 1 km Swiss Pixels</b><br />LV95 grid padded to 256 × 384</div>
+          </div>
+          <div className="stat-box accent">
+            <div className="stat-val">148</div>
+            <div className="stat-lbl"><b>SwissMetNet Stations</b><br />203–3,571 m · 37 above 1,500 m</div>
+          </div>
+        </div>
+        <p>
+          We combine three public Swiss LV95 (<code>EPSG:2056</code>) datasets split strictly by year to prevent temporal autocorrelation leakage: <b>Train</b> (1991–2018), <b>Val</b> (2019–2021), and <b>untouched Test</b> (2022–2024, 36 stratified days).
+        </p>
+        <ul>
+          <li><b>Gridded Target (MeteoSwiss TabsD):</b> Operational daily mean air temperature at 1 km resolution across Switzerland.</li>
+          <li><b>Static Topography (swisstopo swissALTIRegio):</b> 7 conditioning channels — standardized elevation, slope, sin/cos aspect, normalized coordinates, and Swiss mask.</li>
+          <li><b>Dual Evaluation Regimes:</b> Benchmarked on both <i>grid-consistent</i> pseudo-observations and <i>real-station</i> daily CSVs across 5 hold-out schemes (random 20/50/80%, Valais block, Alpine &gt;1,500 m).</li>
+        </ul>
+        <div className="fig">
+          <div className="fig-wrap"><img src="poster_fig1_domain.png" alt="1 km Swiss Topography and Stations" /></div>
+          <div className="cap"><b>Figure 1:</b> (a) Aligned 1 km Swiss DEM with 148 SwissMetNet stations and the Valais regional hold-out block. (b) Scaling from 2 km to 1 km cuts mean point-vs-cell elevation mismatch from 166 m to 105 m.</div>
+        </div>
+      </>
+    ),
+  },
+
+  method: {
+    num: '03',
+    title: 'Method: OT-CFM Prior & FlowDPS Guidance',
+    goldTop: false,
+    grow: false,
+    body: (
+      <>
+        <div className="pipe">
+          <div className="pipe-box">
+            <div className="pipe-title">1. Sparse Stations</div>
+            <div className="pipe-sub">y + Elev-Adj</div>
+          </div>
+          <div className="pipe-arr">→</div>
+          <div className="pipe-box">
+            <div className="pipe-title">2. OT-CFM Prior</div>
+            <div className="pipe-sub">Patch4 + FiLM</div>
+          </div>
+          <div className="pipe-arr">→</div>
+          <div className="pipe-box accent">
+            <div className="pipe-title">3. FlowDPS Step</div>
+            <div className="pipe-sub">ΠGDM Gradient</div>
+          </div>
+          <div className="pipe-arr">→</div>
+          <div className="pipe-box">
+            <div className="pipe-title">4. 1 km Ensemble</div>
+            <div className="pipe-sub">Mean ± Std (K=12)</div>
+          </div>
+        </div>
+        <p>
+          <b>1. Masked OT-CFM Prior.</b> We learn a velocity field {'$v_\\theta(x_t, t, c)$'} along straight Optimal Transport paths {'$x_t = (1-t)x_0 + t x_1$'} conditioned on 7 terrain maps and cyclical day-of-year {'$(\\sin, \\cos)$'}, masking both noise and loss strictly inside Switzerland {'$M$'}:
+        </p>
+        <div className="eq">
+          {'$\\mathcal{L}(\\theta) = \\mathbb{E}_{t, x_0, x_1}\\!\\left[ \\frac{\\| M \\odot (v_\\theta(x_t, t, c) - (x_1 - x_0)) \\|_2^2}{\\|M\\|_1} \\right]$'}
+        </div>
+        <p>
+          <b>2. 1 km Patch4 U-Net + Full-Res FiLM Refine (11.3M params).</b> A 4×4 <code>PixelUnshuffle</code> stem feeds a 2D U-Net with global 16×24 self-attention (~2 min/epoch on Apple M4 Pro MPS). Adding a full-resolution time-conditioned FiLM residual head and learned {'$x_t$'} skip eliminates sub-patch white-noise speckle, cutting 1 km Summer PSD log10 error <b>22×</b> (0.249 → <b>0.011</b>).
+        </p>
+        <p>
+          <b>3. Zero-Shot Posterior Guidance (FlowDPS vs. PnP-Flow).</b> Given sparse bilinear operator {'$y = \\mathcal{A}(x_1) + \\varepsilon$'}, FlowDPS backpropagates the exact {'$\\Pi$'}GDM-weighted likelihood residual through the Tweedie predictor {'$\\hat{x}_1 = x_t + (1-t)v_\\theta$'}:
+        </p>
+        <div className="eq">
+          {'$v^{\\text{cond}}_t = v_\\theta - \\gamma\\,\\frac{1-t}{\\max(t,0.1)}\\,\\nabla_{x_t}\\!\\left[\\tfrac{1}{2}(y-\\mathcal{A}\\hat{x}_1)^\\top (r_t^2 \\mathcal{A}\\mathcal{A}^\\top + \\sigma_y^2 I)^{-1}(y-\\mathcal{A}\\hat{x}_1)\\right]$'}
+        </div>
+        <p>
+          <b>4. Sub-Grid Elevation Adjustment (Real Stations).</b> To reconcile point stations with 1 km grid cells without test leakage, we estimate each day&apos;s vertical lapse rate {'$\\hat{\\gamma}_d$'} via Ridge OLS on observed stations only and shift observations by {'$-\\hat{\\gamma}_d(z_{\\text{st}} - z_{\\text{grid}})$'}.
+        </p>
+      </>
+    ),
+  },
+
+  visual: {
+    num: '04',
+    title: 'Visual Reconstruction & Uncertainty (1 km Test)',
+    goldTop: true,
+    grow: true,
+    body: (
+      <>
+        <div className="fig">
+          <div className="fig-wrap"><img src="poster_fig2_winter_6panel.png" alt="1 km Winter Reconstruction" /></div>
+          <div className="cap">
+            <b>Figure 2 (Untouched Winter Test Case, 2022-12-15, 50% Stations Hidden):</b> Top row compares 1 km ground truth (a) against KED (b, 1.29 °C RMSE) and FM-FlowDPS posterior mean (c, <b>0.87 °C, −33%</b>; OK blurs to 2.04 °C). Bottom row shows KED&apos;s systematic valley inversion errors in Valais, Bernese Oberland, and Engadin (d), markedly reduced errors for FM-FlowDPS (e), and calibrated ensemble std (f, K = 12) peaking in data-sparse valleys.
+          </div>
+        </div>
+      </>
+    ),
+  },
+
+  results: {
+    num: '05',
+    title: 'Quantitative Results — Untouched 1 km Test (2022–2024)',
+    goldTop: false,
+    grow: true,
+    body: (
+      <>
+        <div className="stat-row">
+          <div className="stat-box accent">
+            <div className="stat-val">−40.4%</div>
+            <div className="stat-lbl"><b>Winter (DJF) RMSE vs. KED</b><br />0.92 vs. 1.54 °C (50% hidden)</div>
+          </div>
+          <div className="stat-box">
+            <div className="stat-val">0.915 °C</div>
+            <div className="stat-lbl"><b>1 km Test RMSE (50% hidden)</b><br />−23.5% vs. KED · −73.7% vs. OK</div>
+          </div>
+          <div className="stat-box">
+            <div className="stat-val">1.189 °C</div>
+            <div className="stat-lbl"><b>Real Stations (Elev-Adj)</b><br />Beats KED (1.33 °C) &amp; grid (0.92)</div>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Regime &amp; Hold-Out Split</th>
+              <th className="num">OK</th>
+              <th className="num">KED</th>
+              <th className="num">PnP-Flow</th>
+              <th className="num">FlowDPS (Ours)</th>
+              <th className="num">Grid RMSE (KED→Ours)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Grid · Random 20% hidden</td>
+              <td className="num">3.73</td>
+              <td className="num">1.21</td>
+              <td className="num">3.36</td>
+              <td className="num best">0.89 <span className="delta">(−27%)</span></td>
+              <td className="num">1.09 → <b className="best">0.80</b></td>
+            </tr>
+            <tr className="highlight-row">
+              <td><b>Grid · Random 50% hidden</b></td>
+              <td className="num">3.48</td>
+              <td className="num">1.20</td>
+              <td className="num">3.65</td>
+              <td className="num best">0.92 <span className="delta">(−24%)</span></td>
+              <td className="num">1.15 → <b className="best">0.90</b></td>
+            </tr>
+            <tr>
+              <td>Grid · Random 80% hidden</td>
+              <td className="num">3.63</td>
+              <td className="num">1.29</td>
+              <td className="num">4.25</td>
+              <td className="num best">1.23 <span className="delta">(−5%)</span></td>
+              <td className="num">1.24 → 1.30</td>
+            </tr>
+            <tr>
+              <td>Grid · Valais regional block</td>
+              <td className="num">3.80</td>
+              <td className="num">1.42</td>
+              <td className="num">3.54</td>
+              <td className="num best">1.33 <span className="delta">(−7%)</span></td>
+              <td className="num">1.10 → <b className="best">0.92</b></td>
+            </tr>
+            <tr>
+              <td>Grid · Alpine &gt; 1,500 m</td>
+              <td className="num">6.87</td>
+              <td className="num">1.98</td>
+              <td className="num">3.99</td>
+              <td className="num best">1.74 <span className="delta">(−12%)</span></td>
+              <td className="num">1.42 → <b className="best">1.24</b></td>
+            </tr>
+            <tr className="highlight-row">
+              <td><b>Real · Random 50% (Elev-Adj)</b></td>
+              <td className="num">3.93</td>
+              <td className="num">1.33</td>
+              <td className="num">—</td>
+              <td className="num best">1.19 <span className="delta">(−10%)</span></td>
+              <td className="num">1.22 → <b className="best">0.92</b></td>
+            </tr>
+            <tr className="highlight-row">
+              <td><b>Real · Alpine &gt;1,500 m (Elev-Adj)</b></td>
+              <td className="num">7.79</td>
+              <td className="num">2.18</td>
+              <td className="num">—</td>
+              <td className="num best">1.84 <span className="delta">(−16%)</span></td>
+              <td className="num">1.48 → <b className="best">1.20</b></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div className="fig">
+          <div className="fig-wrap"><img src="poster_fig3_benchmarks_2panel.png" alt="1 km Benchmarks" /></div>
+          <div className="cap"><b>Figure 3:</b> (a) At 1 km, stations occupy ~0.16% of pixels; gradient-free PnP-Flow degrades rapidly while FlowDPS stays below KED across 20–80% sparsity. (b) Daily lapse-rate adjustment closes the sub-grid elevation gap on operational SwissMetNet stations.</div>
+        </div>
+      </>
+    ),
+  },
+
+  ablations: {
+    num: '06',
+    title: 'Conditioning Ablations, Calibration & Takeaways',
+    goldTop: false,
+    grow: false,
+    body: (
+      <>
+        <table>
+          <thead>
+            <tr>
+              <th>Model Variant (2 km Val, FlowDPS)</th>
+              <th className="num">Rand 50%</th>
+              <th className="num">Valais Block</th>
+              <th className="num">Alpine &gt;1,500 m</th>
+              <th className="num">Alpine Grid</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>KED Baseline (Linear Elevation Drift)</td>
+              <td className="num">1.03 °C</td>
+              <td className="num">1.25 °C</td>
+              <td className="num">1.55 °C</td>
+              <td className="num">1.15 °C</td>
+            </tr>
+            <tr>
+              <td>FM · No Terrain (coords + mask only)</td>
+              <td className="num">0.76 °C</td>
+              <td className="num">1.38 °C</td>
+              <td className="num">2.09 °C (+44%)</td>
+              <td className="num">1.50 °C</td>
+            </tr>
+            <tr>
+              <td>FM · No Calendar (no day-of-year)</td>
+              <td className="num">0.90 °C</td>
+              <td className="num">1.72 °C</td>
+              <td className="num">2.84 °C (+95%)</td>
+              <td className="num">2.05 °C</td>
+            </tr>
+            <tr className="highlight-row">
+              <td><b>FM · Full Model (Terrain + Calendar)</b></td>
+              <td className="num best">0.72 °C</td>
+              <td className="num best">1.12 °C</td>
+              <td className="num best">1.46 °C</td>
+              <td className="num best">1.06 °C</td>
+            </tr>
+          </tbody>
+        </table>
+        <ul>
+          <li><b>Both conditions are essential under extrapolation:</b> Without terrain, the U-Net memorizes fixed geography on nearby pixels but fails on unseen peaks (+44%); without season, winter high-altitude error nearly doubles (+95%).</li>
+          <li><b>Physical fidelity &amp; calibrated uncertainty:</b> 1 km Test ensembles achieve <b>SSR = 0.96</b> (ideal = 1.00) and match real Swiss spatial spectra to the 1 km Nyquist limit (Summer PSD log10 err = <b>0.011</b>).</li>
+          <li><b>Honest limitation &amp; future work:</b> On summer (JJA) grid-consistent days, KED remains slightly sharper (0.85 vs. 1.01 °C) due to near-linear lapse rates. Next, we extend this exact pipeline to non-Gaussian daily precipitation (<code>RhiresD</code>).</li>
+        </ul>
+        <div className="meta-foot">
+          <span>Data: MeteoSwiss OGD (TabsD, SwissMetNet) · swisstopo (swissALTIRegio)</span>
+          <span>github.com/frdxrfy/swiss-climate-flow</span>
+        </div>
+      </>
+    ),
+  },
+};
+
+const DEFAULT_LAYOUT = {
+  columns: [
+    { id: 'col1', widthMm: 386, cards: ['motivation', 'data', 'method'] },
+    { id: 'col2', widthMm: null, cards: ['visual', 'results', 'ablations'] },
+  ],
+};
+const DEFAULT_CARD_HEIGHTS = {
+  visual: 318,
+};
+const DEFAULT_FONT_SCALE = 2.12;
+const DEFAULT_LOGOS = [
+  { src: 'logos/usi-logo.svg', alt: 'USI Lugano', heightMm: 50 },
+];
+
+/* ================================================================
+   POSTERSKILL INTERACTIVE FRAMEWORK (ethanweber/posterskill)
+   ================================================================ */
+function cloneLayout(layout) {
+  return { columns: layout.columns.map(c => ({ id: c.id, widthMm: c.widthMm, cards: [...c.cards] })) };
+}
+const LS_KEY = 'usiSwissClimatePosterConfigV4';
+function getFullConfig(layout, cardHeights, fontScale, logos) {
+  return { columns: layout.columns, cardHeights, fontScale, logos };
+}
+function loadInitialConfig() {
+  try { const s = localStorage.getItem(LS_KEY); if (s) return JSON.parse(s); } catch (e) {}
+  return null;
+}
+const INIT_CONFIG = loadInitialConfig();
+
+function PosterApp() {
+  const [layout, setLayout] = useState(INIT_CONFIG ? cloneLayout({ columns: INIT_CONFIG.columns }) : cloneLayout(DEFAULT_LAYOUT));
+  const [selectedCard, setSelectedCard] = useState(null);
+  const [cardHeights, setCardHeights] = useState(INIT_CONFIG?.cardHeights || { ...DEFAULT_CARD_HEIGHTS });
+  const [preview, setPreview] = useState(false);
+  const [logos, setLogos] = useState(INIT_CONFIG?.logos || DEFAULT_LOGOS);
+  const [fontScale, setFontScaleState] = useState(INIT_CONFIG?.fontScale || DEFAULT_FONT_SCALE);
+  const currentScaleRef = useRef(1);
+  const posterRef = useRef(null);
+
+  useEffect(() => {
+    const cfg = getFullConfig(layout, cardHeights, fontScale, logos);
+    try { localStorage.setItem(LS_KEY, JSON.stringify(cfg)); } catch (e) {}
+  }, [layout, cardHeights, fontScale, logos]);
+  useEffect(() => { document.documentElement.style.setProperty('--font-scale', fontScale); }, [fontScale]);
+  useEffect(() => { document.body.classList.toggle('preview', preview); }, [preview]);
+
+  const fit = useCallback(() => {
+    if (window.matchMedia('print').matches) return;
+    const pW = POSTER_W_MM * MM, pH = POSTER_H_MM * MM;
+    const scale = Math.min(window.innerWidth / pW, window.innerHeight / pH);
+    currentScaleRef.current = scale;
+    const left = (window.innerWidth - pW * scale) / 2;
+    const top = (window.innerHeight - pH * scale) / 2;
+    document.body.style.transform = 'translate(' + left + 'px,' + top + 'px) scale(' + scale + ')';
+  }, []);
+  useEffect(() => { fit(); window.addEventListener('resize', fit); return () => window.removeEventListener('resize', fit); }, [fit]);
+
+  useEffect(() => {
+    const runMath = () => {
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(document.body, {
+          delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }],
+        });
+      }
+    };
+    runMath();
+    const t = setTimeout(runMath, 400);
+    return () => clearTimeout(t);
+  });
+
+  useEffect(() => {
+    function handler(e) { if (selectedCard && !e.target.closest('.swap-handle') && !e.target.closest('.drop-zone')) setSelectedCard(null); }
+    document.addEventListener('click', handler); return () => document.removeEventListener('click', handler);
+  }, [selectedCard]);
+
+  function swapCards(id1, id2) {
+    if (id1 === id2) return false;
+    setLayout(prev => {
+      const next = cloneLayout(prev); let l1, l2;
+      for (const c of next.columns) {
+        const i1 = c.cards.indexOf(id1); if (i1 !== -1) l1 = { col: c, idx: i1 };
+        const i2 = c.cards.indexOf(id2); if (i2 !== -1) l2 = { col: c, idx: i2 };
+      }
+      if (!l1 || !l2) return prev;
+      l1.col.cards[l1.idx] = id2; l2.col.cards[l2.idx] = id1;
+      return next;
+    });
+    setCardHeights(prev => { const n = { ...prev }; delete n[id1]; delete n[id2]; return n; });
+    return true;
+  }
+  function moveCard(cardId, targetColId, position) {
+    setLayout(prev => {
+      const next = cloneLayout(prev);
+      for (const c of next.columns) { const i = c.cards.indexOf(cardId); if (i !== -1) { c.cards.splice(i, 1); break; } }
+      const tc = next.columns.find(c => c.id === targetColId); if (!tc) return prev;
+      tc.cards.splice(Math.max(0, Math.min(position, tc.cards.length)), 0, cardId);
+      return next;
+    });
+    setCardHeights(prev => { const n = { ...prev }; delete n[cardId]; return n; });
+  }
+  function setColumnWidth(colId, widthMm) {
+    setLayout(prev => { const next = cloneLayout(prev); const c = next.columns.find(x => x.id === colId); if (!c) return prev; c.widthMm = widthMm; return next; });
+  }
+  function setCardHeight(cardId, heightMm) { setCardHeights(prev => ({ ...prev, [cardId]: heightMm })); }
+  function getWaste() {
+    let total = 0; const details = [];
+    document.querySelectorAll('.fig-wrap').forEach(fw => {
+      const img = fw.querySelector('img'); if (!img) return;
+      const fr = fw.getBoundingClientRect(), ir = img.getBoundingClientRect();
+      const wH = Math.abs(fr.height - ir.height), wW = Math.abs(fr.width - ir.width);
+      total += wH + wW;
+      details.push({ card: fw.closest('.card')?.dataset.id, wasteH: Math.round(wH), wasteW: Math.round(wW), pct: Math.round((wH + wW) / (fr.height + fr.width) * 100) });
+    });
+    return { total: Math.round(total), details };
+  }
+  function getLayout() {
+    const s = currentScaleRef.current; const r = [];
+    document.querySelectorAll('#poster > .col').forEach(col => {
+      const cards = [];
+      col.querySelectorAll('.card').forEach(c => {
+        const b = c.getBoundingClientRect();
+        cards.push({ id: c.dataset.id, heightMm: Math.round(b.height / s / MM), grow: c.classList.contains('grow') });
+      });
+      r.push({ colId: col.id, widthMm: Math.round(col.getBoundingClientRect().width / s / MM), cards });
+    });
+    return r;
+  }
+
+  function resetLayout() { setLayout(cloneLayout(DEFAULT_LAYOUT)); setCardHeights({ ...DEFAULT_CARD_HEIGHTS }); setFontScaleState(DEFAULT_FONT_SCALE); setLogos([...DEFAULT_LOGOS]); setSelectedCard(null); localStorage.removeItem(LS_KEY); }
+  function saveConfig() { const cfg = getFullConfig(layout, cardHeights, fontScale, logos); const b = new Blob([JSON.stringify(cfg, null, 2) + '\n'], { type: 'application/json' }); const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = 'poster-config.json'; a.click(); URL.revokeObjectURL(u); }
+  function copyConfig() { navigator.clipboard.writeText(JSON.stringify(getFullConfig(layout, cardHeights, fontScale, logos), null, 2)).then(() => alert('Config copied! Paste it back to update defaults.')); }
+  function setFontScale(s) { setFontScaleState(parseFloat(s) || 1.32); }
+
+  useEffect(() => { window.posterAPI = { swapCards, moveCard, setColumnWidth, setCardHeight, setFontScale, getWaste, getLayout, getConfig: () => getFullConfig(layout, cardHeights, fontScale, logos), resetLayout, saveConfig, copyConfig }; });
+
+  function handleSwapClick(cardId, e) { e.stopPropagation(); if (!selectedCard) setSelectedCard(cardId); else if (selectedCard === cardId) setSelectedCard(null); else { swapCards(selectedCard, cardId); setSelectedCard(null); } }
+  function handleDropZone(targetColId, position, e) { e.stopPropagation(); if (!selectedCard) return; moveCard(selectedCard, targetColId, position); setSelectedCard(null); }
+
+  function handleColResize(dividerIdx, e) {
+    e.preventDefault(); const handle = e.currentTarget; handle.classList.add('active');
+    const targetColIdx = dividerIdx;
+    const targetEl = document.getElementById(layout.columns[targetColIdx].id);
+    const startX = e.clientX; const scale = currentScaleRef.current;
+    const startW = targetEl.getBoundingClientRect().width / scale;
+    function onMove(ev) { const dx = (ev.clientX - startX) / scale; const newW = Math.max(200, Math.min(580, (startW + dx) / MM)); setLayout(prev => { const next = cloneLayout(prev); next.columns[targetColIdx].widthMm = Math.round(newW); return next; }); }
+    function onUp() { document.removeEventListener('mousemove', onMove); document.removeEventListener('mouseup', onUp); handle.classList.remove('active'); document.body.style.cursor = ''; }
+    document.body.style.cursor = 'col-resize'; document.addEventListener('mousemove', onMove); document.addEventListener('mouseup', onUp);
+  }
+
+  function handleRowResize(colId, cardAboveIdx, e) {
+    e.preventDefault(); const handle = e.currentTarget; handle.classList.add('active');
+    const col = layout.columns.find(c => c.id === colId); const aboveId = col.cards[cardAboveIdx];
+    const aboveEl = document.querySelector('[data-id="' + aboveId + '"]'); if (!aboveEl) return;
+    const startY = e.clientY; const scale = currentScaleRef.current; const startH = aboveEl.getBoundingClientRect().height / scale;
+    setCardHeights(prev => ({ ...prev, [aboveId]: startH / MM }));
+    function onMove(ev) { const dy = (ev.clientY - startY) / scale; setCardHeights(prev => ({ ...prev, [aboveId]: Math.max(80, (startH + dy) / MM) })); }
+    function onUp() { document.removeEventListener('mousemove', onMove); document.removeEventListener('mouseup', onUp); handle.classList.remove('active'); document.body.style.cursor = ''; }
+    document.body.style.cursor = 'row-resize'; document.addEventListener('mousemove', onMove); document.addEventListener('mouseup', onUp);
+  }
+
+  function isCardGrow(cardId) {
+    if (cardHeights[cardId] != null) return false;
+    for (const col of layout.columns) {
+      const idx = col.cards.indexOf(cardId); if (idx === -1) continue;
+      const hasGrower = col.cards.some(cid => CARD_REGISTRY[cid]?.grow && cardHeights[cid] == null);
+      if (hasGrower) return CARD_REGISTRY[cardId]?.grow || false;
+      const lastFlexible = [...col.cards].reverse().find(cid => cardHeights[cid] == null);
+      return cardId === lastFlexible;
+    }
+    return false;
+  }
+
+  function renderCard(cardId) {
+    const card = CARD_REGISTRY[cardId]; if (!card) return null;
+    const classes = ['card'];
+    if (card.goldTop) classes.push('gold-top');
+    if (isCardGrow(cardId)) classes.push('grow');
+    if (selectedCard === cardId) classes.push('swap-selected');
+    const style = {}; if (cardHeights[cardId] != null) style.flex = '0 0 ' + cardHeights[cardId] + 'mm';
+    return (
+      <div key={cardId} className={classes.join(' ')} data-id={cardId} style={style}>
+        <div className="swap-handle" title="Click to swap or move card" onClick={(e) => handleSwapClick(cardId, e)}>&#x2725;</div>
+        <h2><span className="num">{card.num}</span>{card.title}</h2>
+        {card.body}
+      </div>
+    );
+  }
+
+  function renderDropZone(colId, position) {
+    const visible = selectedCard !== null;
+    return (<div key={'dz-' + colId + '-' + position} className={'drop-zone' + (visible ? ' visible' : '')} onClick={(e) => handleDropZone(colId, position, e)}>{visible && <div className="drop-zone-inner" />}</div>);
+  }
+
+  function renderColumn(col) {
+    const style = col.widthMm != null ? { flex: '0 0 ' + col.widthMm + 'mm' } : { flex: '1' };
+    const children = [renderDropZone(col.id, 0)];
+    col.cards.forEach((cardId, i) => {
+      children.push(renderCard(cardId));
+      if (i < col.cards.length - 1) children.push(<div key={'row-' + col.id + '-' + i} className="divider row-resize" onMouseDown={(e) => handleRowResize(col.id, i, e)} />);
+      children.push(renderDropZone(col.id, i + 1));
+    });
+    return (<div key={col.id} className="col" id={col.id} style={style}>{children}</div>);
+  }
+
+  return (
+    <>
+      <div className="toolbar">
+        <button onClick={() => setPreview(!preview)} style={preview ? { background: '#111111', color: '#FFCC52', borderColor: '#111111' } : {}}>{preview ? 'Edit' : 'Preview'}</button>
+        {!preview && <>
+          <button onClick={() => setFontScale(Math.max(0.85, fontScale - 0.08))}>A−</button>
+          <button onClick={() => setFontScale(fontScale + 0.08)}>A+</button>
+          <button onClick={saveConfig} title="Download poster-config.json">Save</button>
+          <button onClick={copyConfig} title="Copy layout JSON to clipboard">Copy Config</button>
+          <button onClick={resetLayout}>Reset</button>
+        </>}
+      </div>
+
+      <div className="header">
+        {logos.length > 0 && (
+          <div className="header-logos">
+            {logos.map((logo, i) => (<img key={i} src={logo.src} alt={logo.alt} style={{ height: (logo.heightMm || 44) + 'mm', width: (logo.heightMm || 44) + 'mm' }} />))}
+          </div>
+        )}
+        <div className="header-left">
+          <div className="header-kicker">Università della Svizzera italiana · Faculty of Informatics · Generative AI MSc Course</div>
+          <h1>Swiss Climate Field Reconstruction via Flow Matching</h1>
+          <div className="authors">Ferdinando Giordano<span className="sep">·</span>Gianluca Viviano</div>
+          <div className="aff">USI Lugano, Switzerland &nbsp;|&nbsp; MeteoSwiss Open Government Data (1991–2024) &amp; swisstopo 1 km LV95</div>
+        </div>
+        <div className="header-right">
+          <div className="qr">
+            <img src="qr.png" alt="GitHub Repository QR" />
+            <div className="ql">Code &amp; Figures</div>
+          </div>
+        </div>
+      </div>
+
+      <div className="poster" id="poster" ref={posterRef}>
+        {layout.columns.map((col, colIdx) => {
+          const elements = [];
+          if (colIdx > 0) elements.push(<div key={'col-div-' + colIdx} className="divider col-resize" onMouseDown={(e) => handleColResize(colIdx - 1, e)} />);
+          elements.push(renderColumn(col));
+          return elements;
+        })}
+      </div>
+    </>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<PosterApp />);
+</script>
+</body>
+</html>
