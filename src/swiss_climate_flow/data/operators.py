@@ -113,3 +113,43 @@ class BilinearStationOperator:
         sol = torch.linalg.solve(mat.cpu(), rhs.cpu()).to(device=z.device, dtype=z.dtype)
         sol = sol.T.reshape(*lead, self.n_obs)
         return z - self.adjoint(sol)
+
+
+def estimate_daily_lapse_rate(
+    obs_east_m: np.ndarray,
+    obs_north_m: np.ndarray,
+    obs_elev_m: np.ndarray,
+    obs_values: np.ndarray,
+    ridge_alpha: float = 1e-2,
+    clamp_bounds: tuple[float, float] = (-12.0, 6.0),
+) -> float:
+    """Estimate vertical temperature lapse rate (degC/km) using ONLY observed stations on a day.
+
+    Fits Ridge-stabilized linear trend T ~ 1 + E_km + N_km + z_km so horizontal synoptic
+    gradients do not bias the vertical slope. Returns clamped dT/dz in degC per km.
+    """
+    ok = np.isfinite(obs_values) & np.isfinite(obs_elev_m)
+    if int(ok.sum()) < 5:
+        return -6.0
+
+    xe = np.asarray(obs_east_m[ok], dtype=np.float64) / 1000.0
+    yn = np.asarray(obs_north_m[ok], dtype=np.float64) / 1000.0
+    ze = np.asarray(obs_elev_m[ok], dtype=np.float64) / 1000.0
+    yv = np.asarray(obs_values[ok], dtype=np.float64)
+
+    ex_s = max(float(xe.std()), 1.0)
+    yn_s = max(float(yn.std()), 1.0)
+    ze_s = max(float(ze.std()), 0.1)
+
+    x_mat = np.column_stack(
+        [
+            np.ones_like(xe),
+            (xe - xe.mean()) / ex_s,
+            (yn - yn.mean()) / yn_s,
+            (ze - ze.mean()) / ze_s,
+        ]
+    )
+    reg = np.diag([0.0, ridge_alpha, ridge_alpha, ridge_alpha])
+    beta = np.linalg.solve(x_mat.T @ x_mat + reg, x_mat.T @ yv)
+    lapse_c_per_km = float(beta[3] / ze_s)
+    return float(np.clip(lapse_c_per_km, clamp_bounds[0], clamp_bounds[1]))

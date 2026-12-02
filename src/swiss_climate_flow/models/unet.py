@@ -122,6 +122,7 @@ class TerrainConditionedUNet(nn.Module):
         num_res_blocks: int = 2,
         patch_size: int = 1,
         use_calendar_conditioning: bool = True,
+        time_conditioned_refine: bool = False,
         dropout: float = 0.0,
     ) -> None:
         super().__init__()
@@ -130,6 +131,7 @@ class TerrainConditionedUNet(nn.Module):
         self.out_channels = out_channels
         self.patch_size = int(patch_size)
         self.use_calendar_conditioning = use_calendar_conditioning
+        self.time_conditioned_refine = bool(time_conditioned_refine)
 
         p2 = self.patch_size * self.patch_size
         eff_in_ch = (in_channels + terrain_channels) * p2
@@ -200,17 +202,29 @@ class TerrainConditionedUNet(nn.Module):
         nn.init.zeros_(self.out_conv.bias)
 
         if self.patch_size > 1:
-            self.refine = nn.Sequential(
-                nn.Conv2d(
-                    out_channels + in_channels + terrain_channels, 16, kernel_size=3, padding=1
-                ),
-                nn.SiLU(),
-                nn.Conv2d(16, out_channels, kernel_size=3, padding=1),
-            )
-            nn.init.zeros_(self.refine[-1].weight)
-            nn.init.zeros_(self.refine[-1].bias)
+            ref_in = out_channels + in_channels + terrain_channels
+            if self.time_conditioned_refine:
+                # Full-resolution time-conditioned refinement preserves per-pixel x_t noise and 1 km terrain detail
+                self.refine_block = ResBlock(ref_in, 24, emb_dim, dropout=0.0)
+                self.refine_out = nn.Conv2d(24, out_channels, kernel_size=1)
+                nn.init.zeros_(self.refine_out.weight)
+                nn.init.zeros_(self.refine_out.bias)
+                self.x_skip_scale = nn.Linear(emb_dim, out_channels)
+                nn.init.zeros_(self.x_skip_scale.weight)
+                nn.init.zeros_(self.x_skip_scale.bias)
+                self.refine = None
+            else:
+                self.refine = nn.Sequential(
+                    nn.Conv2d(ref_in, 16, kernel_size=3, padding=1),
+                    nn.SiLU(),
+                    nn.Conv2d(16, out_channels, kernel_size=3, padding=1),
+                )
+                nn.init.zeros_(self.refine[-1].weight)
+                nn.init.zeros_(self.refine[-1].bias)
+                self.refine_block = None
         else:
             self.refine = None
+            self.refine_block = None
 
     def forward(
         self,
@@ -258,5 +272,10 @@ class TerrainConditionedUNet(nn.Module):
         out = self.out_conv(F.silu(self.out_norm(h)))
         if self.patch_size > 1:
             out = F.pixel_shuffle(out, self.patch_size)
-            out = out + self.refine(torch.cat([out, x_t, terrain], dim=1))
+            if self.time_conditioned_refine and self.refine_block is not None:
+                skip_w = self.x_skip_scale(F.silu(emb))[:, :, None, None]
+                ref_h = self.refine_block(torch.cat([out, x_t, terrain], dim=1), emb)
+                out = out + skip_w * x_t + self.refine_out(F.silu(ref_h))
+            elif self.refine is not None:
+                out = out + self.refine(torch.cat([out, x_t, terrain], dim=1))
         return out

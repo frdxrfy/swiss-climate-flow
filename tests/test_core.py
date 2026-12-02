@@ -7,7 +7,8 @@ import pandas as pd
 import torch
 
 from swiss_climate_flow.baselines.kriging import predict_ked, predict_ordinary_kriging
-from swiss_climate_flow.data.operators import BilinearStationOperator
+from swiss_climate_flow.data.dataset import select_terrain_channels
+from swiss_climate_flow.data.operators import BilinearStationOperator, estimate_daily_lapse_rate
 from swiss_climate_flow.data.preprocessing import (
     PAD_H_2KM,
     PAD_W_2KM,
@@ -138,6 +139,7 @@ def test_unet_otcfm_and_guidance_smoke() -> None:
         channel_mults=(1, 2, 2),
         num_res_blocks=1,
         patch_size=2,
+        time_conditioned_refine=True,
     )
     terrain = torch.randn(1, 7, h, w)
     valid_mask = torch.ones(1, 1, h, w)
@@ -165,3 +167,37 @@ def test_unet_otcfm_and_guidance_smoke() -> None:
     )
     assert s_dps.shape == (2, 1, h, w) and torch.all(torch.isfinite(s_dps))
     assert s_pnp.shape == (2, 1, h, w) and torch.all(torch.isfinite(s_pnp))
+
+
+def test_lapse_rate_and_terrain_ablation_and_plotting(tmp_path) -> None:
+    import matplotlib.pyplot as plt
+
+    from swiss_climate_flow.eval.plotting import apply_publication_style, finalize_figure
+
+    rng = np.random.default_rng(7)
+    e = rng.uniform(2500000, 2800000, 50)
+    n = rng.uniform(1100000, 1280000, 50)
+    z = rng.uniform(300, 2600, 50)
+    # Normal lapse rate (-6.5 C/km) plus horizontal gradient
+    t_norm = 12.0 + 0.01 * ((e - 2.6e6) / 1000.0) - 6.5 * (z / 1000.0)
+    est_norm = estimate_daily_lapse_rate(e, n, z, t_norm)
+    assert abs(est_norm - (-6.5)) < 0.05
+
+    # Winter temperature inversion (+2.5 C/km)
+    t_inv = -4.0 + 2.5 * (z / 1000.0)
+    est_inv = estimate_daily_lapse_rate(e, n, z, t_inv)
+    assert abs(est_inv - 2.5) < 0.05
+
+    # Terrain channel ablation
+    ter = np.zeros((7, 16, 24), dtype=np.float32)
+    names = ("elevation", "slope", "aspect_sin", "aspect_cos", "norm_x", "norm_y", "valid_mask")
+    ter_nt, names_nt = select_terrain_channels(ter, names, ablation="no_terrain")
+    assert ter_nt.shape == (3, 16, 24)
+    assert names_nt == ("norm_x", "norm_y", "valid_mask")
+
+    # Poster plotting export (PNG + vector PDF)
+    apply_publication_style()
+    fig, ax = plt.subplots(figsize=(4, 3))
+    ax.plot([0, 1], [1, 2])
+    saved = finalize_figure(fig, tmp_path / "test_fig", formats=("png", "pdf"), dpi=100)
+    assert len(saved) == 2 and all(p.exists() and p.stat().st_size > 100 for p in saved)

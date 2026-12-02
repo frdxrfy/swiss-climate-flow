@@ -1,105 +1,84 @@
 # Swiss Climate Field Reconstruction via Flow Matching
 
-This project reconstructs daily Swiss temperature maps from sparse ground station measurements. We train a terrain-conditioned Flow Matching model on historical daily gridded fields (`TabsD`). At inference time, we apply training-free guidance (`FlowDPS` and `PnP-Flow`) to match observed `SwissMetNet` station values. We compare all reconstructions against Ordinary Kriging (`OK`) and Kriging with External Drift (`KED`).
+MSc Generative AI project: reconstructing daily $1\,\text{km} \times 1\,\text{km}$ temperature maps (`TabsD`) across Switzerland from sparse `SwissMetNet` ground station measurements using MeteoSwiss Open Government Data (OGD) and swisstopo topography.
 
-## Glossary
+We train a **terrain- and season-conditioned Optimal Transport Conditional Flow Matching (OT-CFM)** prior on 28 years of historical daily fields (`1991–2018`), apply **training-free inference-time guidance** (**FlowDPS** and **PnP-Flow**, plus a daily lapse-rate elevation adjustment for operational point stations), and benchmark against **Ordinary Kriging (OK)** and **Kriging with External Drift (KED)** on untouched `2022–2024` test years.
 
-- **TabsD:** MeteoSwiss daily mean temperature analysis on a 1 km Swiss LV95 grid.
-- **SwissMetNet:** MeteoSwiss automatic ground weather station network (`tre200d0` daily mean temperature).
-- **OK:** Ordinary Kriging baseline using station coordinates only.
-- **KED:** Kriging with External Drift baseline using elevation and coordinates as a linear trend.
-- **FlowDPS:** Gradient-based posterior guidance for Flow Matching models.
-- **PnP-Flow:** Gradient-free proximal guidance for Flow Matching models.
-- **RMSE:** Root Mean Squared Error in degrees Celsius. Lower values mean better accuracy.
-- **CRPS:** Continuous Ranked Probability Score in degrees Celsius. Lower values mean better uncertainty estimates.
+## 1 km Untouched Test Highlights (`2022–2024`, 36 Stratified Days)
 
-## Quick Start (Offline Evaluation on Bundled Cases)
+| Regime | Hold-Out Split | OK RMSE | KED RMSE | **FM-FlowDPS RMSE** | KED Grid RMSE | **FM-FlowDPS Grid RMSE** |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| Grid-Consistent | Random 20% hidden | 3.734 °C | 1.210 °C | **0.886 °C** | 1.087 °C | **0.802 °C** |
+| Grid-Consistent | Random 50% hidden | 3.483 °C | 1.196 °C | **0.915 °C** | 1.151 °C | **0.899 °C** |
+| Grid-Consistent | Random 80% hidden | 3.625 °C | 1.287 °C | **1.226 °C** | 1.244 °C | 1.299 °C |
+| Grid-Consistent | Regional (Valais) | 3.801 °C | 1.420 °C | **1.327 °C** | 1.102 °C | **0.921 °C** |
+| Grid-Consistent | High-Alt (>1,500 m) | 6.867 °C | 1.981 °C | **1.742 °C** | 1.421 °C | **1.241 °C** |
+| Real Stations | Random 50% hidden | 3.927 °C | 1.325 °C | **1.189 °C** *(Elev-Adj)* | 1.216 °C | **0.916 °C** |
+| Real Stations | High-Alt (>1,500 m) | 7.791 °C | 2.182 °C | **1.843 °C** *(Elev-Adj)* | 1.478 °C | **1.195 °C** |
 
-The `cases/` directory contains 12 real `dev` days (the 15th of each month in 2020), 148 aligned stations, terrain features, and `float16` EMA weights. You can run the full evaluation loop offline without downloading the 4.4 GB raw archive.
+- **Winter Alpine gain**: On 1 km Test (50% hidden, DJF winter), `FM-FlowDPS` cuts held-out station RMSE by **40.4%** vs. `KED` (`0.921 °C` vs. `1.544 °C`), capturing non-linear valley inversions and Foehn patterns that linear elevation drift misses.
+- **Poster-ready figures (300 DPI PNG + editable vector PDF)**: See [docs/poster_figures/](docs/poster_figures) (`fig1`–`fig7`).
 
-1. Install Python dependencies:
-   ```bash
-   uv sync
-   ```
-2. Run the unit tests:
-   ```bash
-   uv run pytest
-   ```
-3. Run the evaluation loop on the 12 bundled `dev` cases (50% hidden stations):
-   ```bash
-   uv run python scripts/run_eval.py --mode sample
-   ```
-4. Append new runs to `log.csv` with the `--append-log` flag:
-   ```bash
-   uv run python scripts/run_eval.py --mode sample --append-log
-   ```
+## Quickstart & Full Reproduction
 
-The script prints held-out station `RMSE`, `CRPS`, 90% interval coverage, full-grid `RMSE`, spatial gradient ratio, and `PSD` error for `OK`, `KED`, `PnP-Flow`, and `FlowDPS`. On Apple M4 Pro (`mps`), all four methods finish in under 45 seconds. On CPU, pass `--methods ok ked` for a 2-second Kriging run, or `--ensemble-size 4` to run Flow Matching faster.
+```bash
+# 1. Install dependencies & verify environment
+uv sync
+uv run python scripts/check_env.py
+uv run pytest
 
-## Full Pipeline Reproduction (1991 to 2024)
+# 2. Download MeteoSwiss OGD TabsD (1991-2024), SwissMetNet CSVs, and aligned 1 km DEM
+uv run python scripts/download_ogd.py --start-year 1991 --end-year 2024
 
-Run these commands to rebuild the complete 34-year dataset (12,419 days) and retrain from scratch:
+# 3. Preprocess aligned 1 km & 2 km datasets + 7 terrain channels + 148 aligned stations
+uv run python scripts/preprocess.py
 
-1. Verify PyTorch device and geospatial imports:
-   ```bash
-   uv run python scripts/check_env.py
-   ```
-2. Download `TabsD` (1991 to 2024), `SwissMetNet` daily CSV files, and the aligned 1 km swisstopo DEM:
-   ```bash
-   uv run python scripts/download_ogd.py --start-year 1991 --end-year 2024
-   ```
-3. Align coordinates, compute 7 terrain channels, and build the 1 km and 2 km datasets:
-   ```bash
-   uv run python scripts/preprocess.py
-   ```
-4. Run the full 36-day `dev` Kriging benchmark across all 11 hold-out splits and both regimes:
-   ```bash
-   uv run python scripts/run_kriging.py
-   ```
-5. Train the 2 km terrain-conditioned Flow Matching model (35 epochs, about 69 minutes on Apple M4 Pro):
-   ```bash
-   uv run python scripts/train_fm.py --config configs/tabsd_2km.yaml
-   ```
-6. Run the full 36-day `dev` guidance benchmark and create all comparison plots:
-   ```bash
-   uv run python scripts/run_guidance.py --skip-tune
-   ```
+# 4. Run 1 km Kriging baselines (OK & KED) on Validation and Test
+uv run python scripts/run_kriging.py --resolution 1 --eval-split val
+uv run python scripts/run_kriging.py --resolution 1 --eval-split test
 
-## Experiment Log and Packaging
+# 5. Train full 1 km OT-CFM prior (Patch4 + time-conditioned full-res refine head)
+uv run python scripts/train_fm.py --config configs/tabsd_1km.yaml
 
-- `log.csv` tracks one row per run using these columns: `date,commit,label,split,cases,partial,mean_score,correct,cost_usd,note`.
-- All `dev` runs use 2019 to 2021. The `test` split (2022 to 2024) remains untouched until final evaluation.
-- Run `uv run python scripts/build_milestone_zip.py` to build a clean zip archive without `.venv/`, `.env`, `data/`, or `outputs/`.
+# 6. Run 1 km Test guided inference (grid-consistent + elevation-adjusted real stations)
+uv run python scripts/run_guidance.py --ckpt checkpoints/tabsd_1km_main_best.pt --eval-split test --include-elev-adj --flow-dps-scale 3.5
 
-## Current 2 km Dev Results (36 Days, 50% Hidden Stations)
+# 7. Run 2 km conditioning ablations (no_terrain & no_calendar)
+uv run python scripts/train_fm.py --config configs/tabsd_2km.yaml --ablation no_terrain --epochs 20
+uv run python scripts/train_fm.py --config configs/tabsd_2km.yaml --ablation no_calendar --epochs 20
 
-| Regime | Method | Station RMSE (°C) | Station CRPS (°C) | Full-Grid RMSE (°C) | PSD Log10 Error |
-| :--- | :--- | :---: | :---: | :---: | :---: |
-| Grid-consistent | OK | 2.869 | 1.559 | 3.009 | 1.023 |
-| Grid-consistent | KED | 1.113 | 0.554 | 1.038 | 0.041 |
-| Grid-consistent | PnP-Flow | 1.657 | 0.999 | 1.714 | 0.030 |
-| Grid-consistent | **FlowDPS** | **0.775** | **0.413** | **0.714** | **0.005** |
-| Real stations | OK | 3.742 | 2.017 | 3.444 | 1.223 |
-| Real stations | KED | **1.442** | **0.712** | 1.162 | 0.057 |
-| Real stations | **FlowDPS** | 1.573 | 0.910 | **0.903** | **0.036** |
+# 8. Generate all 7 poster-ready figures (PNG + vector PDF)
+uv run python scripts/make_poster_figures.py --eval-split test
+```
 
-Read [docs/TEAMMATE_REPORT.md](docs/TEAMMATE_REPORT.md) for all 6 diagnostic plots, challenges, and Week 2 tasks. Read [docs/OPERATING_PLAN.md](docs/OPERATING_PLAN.md) for the full project schedule.
-
-## Repository Layout
+## Repository Structure
 
 ```text
 swiss-climate-flow/
-├── cases/                    # Bundled 12-day dev sample and fp16 EMA weights (~10 MB)
-├── configs/                  # YAML configs for 2 km and 1 km experiments
-├── docs/                     # Operating plan, teammate report, and benchmark plots
-├── scripts/                  # CLI scripts for data, training, evaluation, and zip export
-├── src/swiss_climate_flow/   # Core library (data, models, guidance, baselines, eval)
-├── tests/                    # Automated pytest checks
-├── log.csv                   # Experiment run log
-└── pyproject.toml            # Project metadata and locked dependencies
+├── configs/                  # Experiment configs (tabsd_2km.yaml, tabsd_1km.yaml)
+├── docs/
+│   ├── OPERATING_PLAN.md     # 14-day project plan
+│   ├── TEAMMATE_REPORT.md    # ASD-STE100 status update
+│   └── poster_figures/       # 7 poster-ready figures (300 DPI PNG + editable PDF)
+├── scripts/
+│   ├── check_env.py          # PyTorch MPS/CUDA/CPU & geospatial import check
+│   ├── download_ogd.py       # MeteoSwiss OGD STAC + swisstopo DEM downloader
+│   ├── preprocess.py         # LV95 alignment, terrain channels, 1 km & 2 km datasets
+│   ├── run_kriging.py        # Ordinary Kriging (OK) & KED benchmarks (1 km / 2 km)
+│   ├── train_fm.py           # OT-CFM 2D U-Net training (+ no_terrain / no_calendar ablations)
+│   ├── run_guidance.py       # FlowDPS, FlowDPS (Elev-Adj), and PnP-Flow inference
+│   └── make_poster_figures.py # Poster-ready publication figure suite (figures4papers style)
+├── src/swiss_climate_flow/
+│   ├── data/                 # Unified 1 km/2 km ClimateDataset, LV95 geometry, bilinear A(x) + lapse estimator
+│   ├── models/               # Terrain-conditioned Patch U-Net (w/ FiLM refine) & masked OT-CFM
+│   ├── guidance/             # FlowDPS (PiGDM-style) & PnP-Flow posterior samplers
+│   ├── baselines/            # Ordinary Kriging & Ridge-stabilized KED
+│   ├── eval/                 # Hold-out splits, metrics (RMSE/CRPS/Coverage/PSD), poster plotting style
+│   └── utils.py              # Device selection, seeding, YAML config loader
+└── tests/                    # Automated pytest suite
 ```
 
-## Data Attribution
+## Data Sources & Attribution
 
-- **MeteoSwiss Open Government Data:** Collections `ch.meteoschweiz.ogd-surface-derived-grid` and `ch.meteoschweiz.ogd-smn` at `https://data.geo.admin.ch/api/stac/v1`. Source: MeteoSwiss.
-- **swisstopo Elevation:** Collection `ch.swisstopo.swissaltiregio` aligned to the 1 km LV95 (`EPSG:2056`) grid. Source: swisstopo.
+- **MeteoSwiss Open Government Data (OGD)**: `ch.meteoschweiz.ogd-surface-derived-grid` (`TabsD`) and `ch.meteoschweiz.ogd-smn` (`SwissMetNet`), accessed via `https://data.geo.admin.ch/api/stac/v1`. Source: MeteoSwiss.
+- **swisstopo Elevation**: `ch.swisstopo.swissaltiregio` aligned to the 1 km LV95 (`EPSG:2056`) grid. Source: swisstopo.

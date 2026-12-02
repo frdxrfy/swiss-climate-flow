@@ -1,4 +1,4 @@
-"""Train terrain- and calendar-conditioned OT-CFM 2D U-Net prior and audit unconditional samples."""
+"""Train terrain- and calendar-conditioned OT-CFM 2D U-Net prior (1 km or 2 km + ablations)."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ import pandas as pd
 import torch
 from torch.utils.data import DataLoader, Dataset
 
+from swiss_climate_flow.data.dataset import ClimateDataset, select_terrain_channels
 from swiss_climate_flow.eval.metrics import psd_log_error, radially_averaged_psd
 from swiss_climate_flow.models.flow_matching import (
     ModelEMA,
@@ -28,7 +29,7 @@ from swiss_climate_flow.utils import get_device, load_config, seed_everything
 
 
 class DailyFieldDataset(Dataset):
-    """In-memory dataset of standardized daily TabsD fields and day-of-year."""
+    """Memory-lean daily TabsD dataset supporting both float32 arrays and float16 1 km memmaps."""
 
     def __init__(
         self,
@@ -39,16 +40,23 @@ class DailyFieldDataset(Dataset):
         temp_mean: float,
         temp_std: float,
     ) -> None:
-        sub = fields[indices].astype(np.float32)
-        normed = np.where(valid_mask[None, :, :], (sub - temp_mean) / temp_std, 0.0)
-        self.x = torch.from_numpy(normed[:, None, :, :].astype(np.float32))
-        self.doy = torch.from_numpy(doy[indices].astype(np.int64))
+        self.fields = fields
+        self.doy = doy
+        self.indices = indices
+        self.valid_mask = valid_mask
+        self.temp_mean = float(temp_mean)
+        self.temp_std = float(temp_std)
 
     def __len__(self) -> int:
-        return self.x.shape[0]
+        return len(self.indices)
 
     def __getitem__(self, idx: int) -> tuple[torch.Tensor, torch.Tensor]:
-        return self.x[idx], self.doy[idx]
+        day_idx = int(self.indices[idx])
+        raw = np.asarray(self.fields[day_idx], dtype=np.float32)
+        normed = np.where(self.valid_mask, (raw - self.temp_mean) / self.temp_std, 0.0)
+        x = torch.from_numpy(normed[None, :, :].astype(np.float32))
+        d = torch.tensor(int(self.doy[day_idx]), dtype=torch.long)
+        return x, d
 
 
 @torch.no_grad()
@@ -63,7 +71,6 @@ def evaluate_val_loss(
     model.eval()
     total_loss = 0.0
     total_n = 0
-    # Fixed seed per eval so val curve is comparable across epochs
     gen_state = torch.get_rng_state()
     torch.manual_seed(12345)
     for x1, doy in loader:
@@ -79,120 +86,109 @@ def evaluate_val_loss(
 
 def audit_unconditional_samples(
     ema_model: torch.nn.Module,
-    data: dict[str, np.ndarray],
+    ds: ClimateDataset,
     terrain_t: torch.Tensor,
     mask_t: torch.Tensor,
     device: torch.device,
     use_calendar: bool,
     out_fig: Path,
     out_json: Path,
+    out_samples: Path | None = None,
 ) -> dict:
-    """Compare unconditional winter/summer samples against real Validation days (maps + PSD)."""
-    valid_mask = data["valid_mask"].astype(bool)
-    temp_mean = float(data["temp_mean"])
-    temp_std = float(data["temp_std"])
-    dates = pd.to_datetime(data["dates"])
-    val_idx = data["val_idx"]
-    val_fields = data["fields"][val_idx]
-    val_months = dates[val_idx].month
+    """Compare unconditional Jan/Jul samples against real Validation days (maps, lapse rate, PSD)."""
+    dates = pd.to_datetime(ds.dates)
+    val_months = dates[ds.val_idx].month
+    winter_idx = ds.val_idx[np.isin(val_months, [12, 1, 2])][:64]
+    summer_idx = ds.val_idx[np.isin(val_months, [6, 7, 8])][:64]
 
-    winter_real = val_fields[np.isin(val_months, [12, 1, 2])]
-    summer_real = val_fields[np.isin(val_months, [6, 7, 8])]
+    winter_real = np.asarray(ds.fields[winter_idx], dtype=np.float32)
+    summer_real = np.asarray(ds.fields[summer_idx], dtype=np.float32)
 
-    # Sample 32 January (doy=15) and 32 July (doy=196) unconditional fields
     doy_jan = doy_to_sincos(torch.tensor([15], device=device)) if use_calendar else None
     doy_jul = doy_to_sincos(torch.tensor([196], device=device)) if use_calendar else None
 
     gen_jan = (
         sample_unconditional(
-            ema_model, terrain_t, doy_jan, mask_t, num_samples=32, num_steps=30, seed=101
+            ema_model, terrain_t, doy_jan, mask_t, num_samples=16, num_steps=30, seed=101
         )
         .cpu()
         .numpy()[:, 0]
     )
     gen_jul = (
         sample_unconditional(
-            ema_model, terrain_t, doy_jul, mask_t, num_samples=32, num_steps=30, seed=202
+            ema_model, terrain_t, doy_jul, mask_t, num_samples=16, num_steps=30, seed=202
         )
         .cpu()
         .numpy()[:, 0]
     )
 
-    gen_jan_c = gen_jan * temp_std + temp_mean
-    gen_jul_c = gen_jul * temp_std + temp_mean
+    gen_jan_c = gen_jan * ds.temp_std + ds.temp_mean
+    gen_jul_c = gen_jul * ds.temp_std + ds.temp_mean
 
-    # Also compute lapse rate (temp vs elevation correlation) on generated vs real
-    dem = data["dem_m"][valid_mask]
-    real_lapse_jan = float(np.polyfit(dem / 1000.0, winter_real.mean(axis=0)[valid_mask], 1)[0])
-    gen_lapse_jan = float(np.polyfit(dem / 1000.0, gen_jan_c.mean(axis=0)[valid_mask], 1)[0])
-    real_lapse_jul = float(np.polyfit(dem / 1000.0, summer_real.mean(axis=0)[valid_mask], 1)[0])
-    gen_lapse_jul = float(np.polyfit(dem / 1000.0, gen_jul_c.mean(axis=0)[valid_mask], 1)[0])
+    vm = ds.valid_mask
+    dem = ds.dem_m[vm]
+    real_lapse_jan = float(np.polyfit(dem / 1000.0, winter_real.mean(axis=0)[vm], 1)[0])
+    gen_lapse_jan = float(np.polyfit(dem / 1000.0, gen_jan_c.mean(axis=0)[vm], 1)[0])
+    real_lapse_jul = float(np.polyfit(dem / 1000.0, summer_real.mean(axis=0)[vm], 1)[0])
+    gen_lapse_jul = float(np.polyfit(dem / 1000.0, gen_jul_c.mean(axis=0)[vm], 1)[0])
 
-    freqs, psd_real_w = radially_averaged_psd(winter_real[:64], valid_mask)
-    _, psd_gen_w = radially_averaged_psd(gen_jan_c, valid_mask)
-    _, psd_real_s = radially_averaged_psd(summer_real[:64], valid_mask)
-    _, psd_gen_s = radially_averaged_psd(gen_jul_c, valid_mask)
+    freqs, psd_real_w = radially_averaged_psd(winter_real, vm)
+    _, psd_gen_w = radially_averaged_psd(gen_jan_c, vm)
+    _, psd_real_s = radially_averaged_psd(summer_real, vm)
+    _, psd_gen_s = radially_averaged_psd(gen_jul_c, vm)
 
-    psd_err_w = psd_log_error(winter_real[:64], gen_jan_c, valid_mask)
-    psd_err_s = psd_log_error(summer_real[:64], gen_jul_c, valid_mask)
+    psd_err_w = psd_log_error(winter_real, gen_jan_c, vm)
+    psd_err_s = psd_log_error(summer_real, gen_jul_c, vm)
 
     fig, axes = plt.subplots(2, 3, figsize=(15, 8.5), constrained_layout=True)
-
-    # Row 0: Winter real, Winter gen, Winter PSD
-    im0 = axes[0, 0].imshow(
-        np.where(valid_mask, winter_real[10], np.nan), cmap="RdBu_r", vmin=-18, vmax=12
-    )
-    axes[0, 0].set_title(f"Real Winter Day (mean={winter_real[:, valid_mask].mean():.1f}°C)")
-    plt.colorbar(im0, ax=axes[0, 0], shrink=0.75)
-
-    im1 = axes[0, 1].imshow(
-        np.where(valid_mask, gen_jan_c[0], np.nan), cmap="RdBu_r", vmin=-18, vmax=12
-    )
-    axes[0, 1].set_title(f"FM Uncond Jan Sample (mean={gen_jan_c[:, valid_mask].mean():.1f}°C)")
-    plt.colorbar(im1, ax=axes[0, 1], shrink=0.75)
-
-    axes[0, 2].loglog(freqs[1:], psd_real_w[1:], label="Real Winter (Val)", linewidth=2)
-    axes[0, 2].loglog(freqs[1:], psd_gen_w[1:], "--", label="FM Uncond Jan", linewidth=2)
-    axes[0, 2].set_title(f"Winter PSD (log10 err={psd_err_w:.3f})")
-    axes[0, 2].set_xlabel("Spatial frequency (cycles/pixel)")
-    axes[0, 2].legend()
-
-    # Row 1: Summer real, Summer gen, Summer PSD
-    im2 = axes[1, 0].imshow(
-        np.where(valid_mask, summer_real[15], np.nan), cmap="RdBu_r", vmin=0, vmax=30
-    )
-    axes[1, 0].set_title(f"Real Summer Day (mean={summer_real[:, valid_mask].mean():.1f}°C)")
-    plt.colorbar(im2, ax=axes[1, 0], shrink=0.75)
-
-    im3 = axes[1, 1].imshow(
-        np.where(valid_mask, gen_jul_c[0], np.nan), cmap="RdBu_r", vmin=0, vmax=30
-    )
-    axes[1, 1].set_title(f"FM Uncond Jul Sample (mean={gen_jul_c[:, valid_mask].mean():.1f}°C)")
-    plt.colorbar(im3, ax=axes[1, 1], shrink=0.75)
-
-    axes[1, 2].loglog(freqs[1:], psd_real_s[1:], label="Real Summer (Val)", linewidth=2)
-    axes[1, 2].loglog(freqs[1:], psd_gen_s[1:], "--", label="FM Uncond Jul", linewidth=2)
-    axes[1, 2].set_title(f"Summer PSD (log10 err={psd_err_s:.3f})")
-    axes[1, 2].set_xlabel("Spatial frequency (cycles/pixel)")
-    axes[1, 2].legend()
-
-    for ax in [axes[0, 0], axes[0, 1], axes[1, 0], axes[1, 1]]:
+    panels = [
+        (axes[0, 0], winter_real[10], -18, 12, f"Real Winter ({ds.resolution_km} km)"),
+        (axes[0, 1], gen_jan_c[0], -18, 12, f"FM Uncond Jan ({ds.resolution_km} km)"),
+        (axes[1, 0], summer_real[15], 0, 30, f"Real Summer ({ds.resolution_km} km)"),
+        (axes[1, 1], gen_jul_c[0], 0, 30, f"FM Uncond Jul ({ds.resolution_km} km)"),
+    ]
+    for ax, arr, lo, hi, title in panels:
+        im = ax.imshow(np.where(vm, arr, np.nan), cmap="RdBu_r", vmin=lo, vmax=hi)
+        ax.set_title(title)
         ax.set_xticks([])
         ax.set_yticks([])
+        plt.colorbar(im, ax=ax, shrink=0.75)
+
+    axes[0, 2].loglog(freqs[1:], psd_real_w[1:], label="Real Winter", linewidth=2)
+    axes[0, 2].loglog(freqs[1:], psd_gen_w[1:], "--", label="FM Uncond Jan", linewidth=2)
+    axes[0, 2].set_title(f"Winter PSD (log10 err={psd_err_w:.3f})")
+    axes[0, 2].legend()
+
+    axes[1, 2].loglog(freqs[1:], psd_real_s[1:], label="Real Summer", linewidth=2)
+    axes[1, 2].loglog(freqs[1:], psd_gen_s[1:], "--", label="FM Uncond Jul", linewidth=2)
+    axes[1, 2].set_title(f"Summer PSD (log10 err={psd_err_s:.3f})")
+    axes[1, 2].legend()
 
     out_fig.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_fig, dpi=150)
     plt.close(fig)
 
+    if out_samples is not None:
+        out_samples.parent.mkdir(parents=True, exist_ok=True)
+        np.savez_compressed(
+            out_samples,
+            winter_real=winter_real[10].astype(np.float32),
+            summer_real=summer_real[15].astype(np.float32),
+            gen_jan=gen_jan_c[:4].astype(np.float32),
+            gen_jul=gen_jul_c[:4].astype(np.float32),
+            freqs=freqs,
+            psd_real_w=psd_real_w,
+            psd_gen_w=psd_gen_w,
+            psd_real_s=psd_real_s,
+            psd_gen_s=psd_gen_s,
+        )
+
     audit = {
-        "real_winter_mean_c": float(winter_real[:, valid_mask].mean()),
-        "gen_jan_mean_c": float(gen_jan_c[:, valid_mask].mean()),
-        "real_winter_std_c": float(winter_real[:, valid_mask].std()),
-        "gen_jan_std_c": float(gen_jan_c[:, valid_mask].std()),
-        "real_summer_mean_c": float(summer_real[:, valid_mask].mean()),
-        "gen_jul_mean_c": float(gen_jul_c[:, valid_mask].mean()),
-        "real_summer_std_c": float(summer_real[:, valid_mask].std()),
-        "gen_jul_std_c": float(gen_jul_c[:, valid_mask].std()),
+        "resolution_km": ds.resolution_km,
+        "real_winter_mean_c": float(winter_real[:, vm].mean()),
+        "gen_jan_mean_c": float(gen_jan_c[:, vm].mean()),
+        "real_summer_mean_c": float(summer_real[:, vm].mean()),
+        "gen_jul_mean_c": float(gen_jul_c[:, vm].mean()),
         "real_lapse_jan_c_per_km": real_lapse_jan,
         "gen_lapse_jan_c_per_km": gen_lapse_jan,
         "real_lapse_jul_c_per_km": real_lapse_jul,
@@ -208,9 +204,10 @@ def audit_unconditional_samples(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Train terrain-conditioned OT-CFM 2D U-Net.")
     parser.add_argument("--config", type=Path, default=Path("configs/tabsd_2km.yaml"))
-    parser.add_argument("--data-path", type=Path, default=Path("data/processed/tabsd_2km.npz"))
+    parser.add_argument("--data-dir", type=Path, default=Path("data/processed"))
     parser.add_argument("--ckpt-dir", type=Path, default=Path("checkpoints"))
     parser.add_argument("--outputs-dir", type=Path, default=Path("outputs"))
+    parser.add_argument("--ablation", choices=["none", "no_terrain", "no_calendar"], default="none")
     parser.add_argument("--epochs", type=int, default=None)
     parser.add_argument("--batch-size", type=int, default=None)
     args = parser.parse_args()
@@ -218,21 +215,32 @@ def main() -> None:
     cfg = load_config(args.config)
     seed_everything(int(cfg["experiment"]["seed"]))
     device = get_device()
-    print(f"Training {cfg['experiment']['name']} on device={device}")
 
-    raw = np.load(args.data_path, allow_pickle=True)
-    data = {k: raw[k] for k in raw.files}
+    res_km = int(cfg["data"]["resolution_km"])
+    run_name = cfg["experiment"]["name"]
+    if args.ablation != "none":
+        run_name = f"{run_name}_{args.ablation}"
+        cfg["experiment"]["name"] = run_name
 
-    valid_mask = data["valid_mask"].astype(bool)
-    temp_mean = float(data["temp_mean"])
-    temp_std = float(data["temp_std"])
-    terrain = data["terrain"].astype(np.float32)  # (C, H, W)
+    ds = ClimateDataset.load(args.data_dir, resolution_km=res_km)
+    terrain, terrain_names = select_terrain_channels(ds.terrain, ds.terrain_names, args.ablation)
+    cfg["data"]["terrain_features"] = list(terrain_names)
+    cfg["experiment"]["ablation"] = args.ablation
+
+    mcfg = cfg["model"]
+    use_cal = bool(mcfg.get("use_calendar_conditioning", True)) and args.ablation != "no_calendar"
+    mcfg["use_calendar_conditioning"] = use_cal
+
+    print(
+        f"Training {run_name} ({res_km} km, ablation={args.ablation}, "
+        f"terrain_ch={terrain.shape[0]}, calendar={use_cal}) on {device}"
+    )
 
     train_ds = DailyFieldDataset(
-        data["fields"], data["doy"], data["train_idx"], valid_mask, temp_mean, temp_std
+        ds.fields, ds.doy, ds.train_idx, ds.valid_mask, ds.temp_mean, ds.temp_std
     )
     val_ds = DailyFieldDataset(
-        data["fields"], data["doy"], data["val_idx"], valid_mask, temp_mean, temp_std
+        ds.fields, ds.doy, ds.val_idx, ds.valid_mask, ds.temp_mean, ds.temp_std
     )
 
     batch_size = args.batch_size or int(cfg["training"]["batch_size"])
@@ -245,8 +253,6 @@ def main() -> None:
     train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True, drop_last=True)
     val_loader = DataLoader(val_ds, batch_size=batch_size, shuffle=False)
 
-    mcfg = cfg["model"]
-    use_cal = bool(mcfg.get("use_calendar_conditioning", True))
     model = TerrainConditionedUNet(
         in_channels=1,
         terrain_channels=terrain.shape[0],
@@ -256,12 +262,11 @@ def main() -> None:
         num_res_blocks=int(mcfg["num_res_blocks"]),
         patch_size=int(mcfg.get("patch_size", 1)),
         use_calendar_conditioning=use_cal,
+        time_conditioned_refine=bool(mcfg.get("time_conditioned_refine", False)),
         dropout=float(mcfg.get("dropout", 0.0)),
     ).to(device)
     n_params = sum(p.numel() for p in model.parameters())
-    print(
-        f"Model parameters: {n_params / 1e6:.2f}M | Train days: {len(train_ds)} | Val days: {len(val_ds)}"
-    )
+    print(f"Model parameters: {n_params / 1e6:.2f}M | Train: {len(train_ds)} | Val: {len(val_ds)}")
 
     ema = ModelEMA(model, decay=ema_decay)
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=wd)
@@ -269,11 +274,11 @@ def main() -> None:
         optimizer, T_max=epochs, eta_min=lr * 0.05
     )
 
-    terrain_t = torch.from_numpy(terrain[None, ...]).to(device)  # (1, C, H, W)
-    mask_t = torch.from_numpy(valid_mask.astype(np.float32)[None, None, ...]).to(device)
+    terrain_t = torch.from_numpy(terrain[None, ...]).to(device)
+    mask_t = torch.from_numpy(ds.valid_mask.astype(np.float32)[None, None, ...]).to(device)
 
     args.ckpt_dir.mkdir(parents=True, exist_ok=True)
-    best_ckpt = args.ckpt_dir / f"{cfg['experiment']['name']}_best.pt"
+    best_ckpt = args.ckpt_dir / f"{run_name}_best.pt"
     best_val = float("inf")
     history = []
 
@@ -302,7 +307,6 @@ def main() -> None:
         scheduler.step()
         tr_loss = tr_loss_sum / max(tr_n, 1)
 
-        # Evaluate EMA model every 5 epochs (and epoch 1 / last epoch)
         if ep == 1 or ep % 5 == 0 or ep == epochs:
             val_loss = evaluate_val_loss(ema.ema, val_loader, terrain_t, mask_t, device, use_cal)
             elapsed = time.perf_counter() - ep_t0
@@ -325,8 +329,9 @@ def main() -> None:
                         "ema_state_dict": ema.ema.state_dict(),
                         "val_loss_ema": val_loss,
                         "config": cfg,
-                        "temp_mean": temp_mean,
-                        "temp_std": temp_std,
+                        "ablation": args.ablation,
+                        "temp_mean": ds.temp_mean,
+                        "temp_std": ds.temp_std,
                     },
                     best_ckpt,
                 )
@@ -339,25 +344,22 @@ def main() -> None:
     total_min = (time.perf_counter() - t_start) / 60.0
     print(f"Training finished in {total_min:.1f} min. Best val_ema={best_val:.4f} -> {best_ckpt}")
 
-    # Save training curve
-    hist_path = args.outputs_dir / f"{cfg['experiment']['name']}_train_history.json"
+    hist_path = args.outputs_dir / f"{run_name}_train_history.json"
     hist_path.parent.mkdir(parents=True, exist_ok=True)
     hist_path.write_text(json.dumps(history, indent=2), encoding="utf-8")
 
-    # Reload best EMA weights and run unconditional sample audit
     ckpt = torch.load(best_ckpt, map_location=device, weights_only=False)
     ema.ema.load_state_dict(ckpt["ema_state_dict"])
     audit = audit_unconditional_samples(
         ema_model=ema.ema,
-        data=data,
+        ds=ds,
         terrain_t=terrain_t,
         mask_t=mask_t,
         device=device,
         use_calendar=use_cal,
-        out_fig=args.outputs_dir
-        / "figures"
-        / f"unconditional_audit_{cfg['experiment']['name']}.png",
-        out_json=args.outputs_dir / f"unconditional_audit_{cfg['experiment']['name']}.json",
+        out_fig=args.outputs_dir / "figures" / f"unconditional_audit_{run_name}.png",
+        out_json=args.outputs_dir / f"unconditional_audit_{run_name}.json",
+        out_samples=args.outputs_dir / f"unconditional_samples_{run_name}.npz",
     )
     print("Unconditional audit:", json.dumps(audit, indent=2))
 

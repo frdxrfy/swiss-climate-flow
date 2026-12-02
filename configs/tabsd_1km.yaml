@@ -1,4 +1,4 @@
-# Full 1 km resolution configuration
+# Full 1 km resolution configuration (256 x 384, Patch4 MPS-optimized)
 experiment:
   name: tabsd_1km_main
   seed: 42
@@ -10,7 +10,6 @@ data:
   train_years: [1991, 2018]
   val_years: [2019, 2021]
   test_years: [2022, 2024]
-  use_residual_target: false
   terrain_features:
     - elevation
     - slope
@@ -23,28 +22,30 @@ data:
 model:
   type: unet2d_otcfm
   patch_size: 4
-  base_channels: 48
+  base_channels: 64
   channel_mults: [1, 2, 4]
-  num_res_blocks: 2
+  num_res_blocks: 1
   attention_resolutions: [16]
   use_calendar_conditioning: true
+  time_conditioned_refine: true
   dropout: 0.0
 
 training:
-  epochs: 50
-  batch_size: 16
-  lr: 3.0e-4
+  epochs: 25
+  batch_size: 32
+  lr: 5.0e-4
   weight_decay: 1.0e-4
   ema_decay: 0.995
   grad_clip_norm: 1.0
   precision: float32
 
 guidance:
-  method: flow_dps  # flow_dps | pnp_flow
-  num_steps: 30
+  method: flow_dps
+  num_steps: 40
   ensemble_size: 16
-  obs_noise_std: 0.2
-  guidance_scale: 1.0
+  obs_noise_std: 0.03
+  guidance_scale: 3.0
+  max_grad_norm: 25.0
 
 eval:
   holdout_fractions: [0.2, 0.5, 0.8]
