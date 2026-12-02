@@ -3,18 +3,16 @@
     {
       "id": "col1",
       "widthMm": 386,
-      "cards": ["motivation", "data", "method"]
+      "cards": ["motivation", "data", "method", "ablations"]
     },
     {
       "id": "col2",
       "widthMm": null,
-      "cards": ["visual", "results", "ablations"]
+      "cards": ["visual", "results", "precip"]
     }
   ],
-  "cardHeights": {
-    "visual": 318
-  },
-  "fontScale": 2.12,
+  "cardHeights": {},
+  "fontScale": 2.24,
   "logos": [
     {
       "src": "logos/usi-logo.svg",

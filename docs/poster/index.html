@@ -31,7 +31,7 @@
     --border: #DFDFDA;
     --gap: 7mm;
     --pad: 15mm;
-    --font-scale: 2.12;
+    --font-scale: 2.24;
   }
 
   @page { size: 841mm 1189mm; margin: 0; }
@@ -317,36 +317,77 @@
     line-height: 1.24;
   }
 
-  /* Figures — zero whitespace waste via object-fit:contain */
+  /* Figures — tight natural aspect ratio, zero vertical dead space */
   .fig {
-    flex: 1;
+    flex: 0 0 auto;
     display: flex;
     flex-direction: column;
     min-height: 0;
-    margin: 1.8mm 0 0;
+    margin: 2.2mm 0 0;
   }
+  .fig.fill { flex: 1 1 0; }
   .fig-wrap {
-    flex: 1;
     display: flex;
     align-items: center;
     justify-content: center;
     min-height: 0;
     overflow: hidden;
   }
+  .fig.fill .fig-wrap { flex: 1; }
   .fig-wrap img {
     width: 100%;
-    height: 100%;
+    height: auto;
+    max-height: 100%;
     object-fit: contain;
     display: block;
   }
   .fig .cap {
-    font-size: calc(8.8pt * var(--font-scale));
+    font-size: calc(8.4pt * var(--font-scale));
     color: var(--ink-muted);
-    margin-top: 2mm;
-    line-height: 1.32;
+    margin-top: 1.8mm;
+    line-height: 1.28;
     flex-shrink: 0;
   }
   .fig .cap b { color: var(--black); }
+
+  /* Reserved placeholder card for upcoming Precipitation (RhiresD) analysis */
+  .placeholder-slot {
+    flex: 1;
+    border: 2px dashed #C6C6BE;
+    background: #FAFAF7;
+    border-radius: 1.8mm;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 6mm 10mm;
+    gap: 2.5mm;
+    min-height: 36mm;
+  }
+  .placeholder-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: calc(8.4pt * var(--font-scale));
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    background: var(--gold-tint);
+    color: var(--black);
+    border: 1.5px solid var(--gold);
+    padding: 1mm 3.5mm;
+    border-radius: 1.2mm;
+  }
+  .placeholder-title {
+    font-size: calc(11.5pt * var(--font-scale));
+    font-weight: 700;
+    color: var(--black);
+  }
+  .placeholder-sub {
+    font-size: calc(9.2pt * var(--font-scale));
+    color: var(--ink-muted);
+    max-width: 88%;
+    line-height: 1.32;
+  }
 
   /* Academic Booktabs Tables */
   table {
@@ -385,17 +426,17 @@
   }
 
   /* Equations (KaTeX) */
-  .katex { font-size: calc(9.5pt * var(--font-scale)) !important; }
+  .katex { font-size: calc(9.2pt * var(--font-scale)) !important; }
   .eq {
     background: #F7F7F5;
     border-left: 4.5px solid var(--gold);
     border-radius: 0 1.4mm 1.4mm 0;
-    padding: 3.0mm 3.5mm;
+    padding: 3.0mm 3.0mm;
     margin: 2.2mm 0 2.8mm;
     text-align: center;
     flex-shrink: 0;
   }
-  .eq .katex { font-size: calc(9.4pt * var(--font-scale)) !important; }
+  .eq .katex { font-size: calc(8.9pt * var(--font-scale)) !important; }
 
   /* Attribution / repo strip */
   .meta-foot {
@@ -446,22 +487,20 @@ const POSTER_H_MM = 1189;
 const CARD_REGISTRY = {
   motivation: {
     num: '01',
-    title: 'Motivation & Problem Statement',
+    title: 'Motivation',
     goldTop: true,
     grow: false,
     body: (
       <>
         <div className="hl">
           <p>
-            <b>Core Question:</b> Can a single terrain-conditioned Flow Matching prior, constrained zero-shot at inference time, reconstruct daily 1 km Swiss temperature fields from sparse ground stations more accurately than operational Kriging?
+            <b>Question:</b> Can one terrain-conditioned Flow Matching prior, guided zero-shot at inference, beat operational Kriging on 1 km Swiss daily temperature?
           </p>
         </div>
-        <p>
-          High-resolution daily temperature grids are essential for Alpine hydrology, glaciology, and climate risk modeling, yet automatic station networks remain sparse and biased toward accessible valleys. Classical geostatistical interpolators such as <b>Ordinary Kriging (OK)</b> ignore topography entirely, while <b>Kriging with External Drift (KED)</b> assumes a single global linear elevation trend that breaks down during winter cold-pool inversions, valley fog, and Foehn events.
-        </p>
         <ul>
-          <li><b>Zero-shot flexibility:</b> Unlike amortized conditional neural nets tied to a fixed station layout, one trained generative prior handles arbitrary missing-station patterns at inference time.</li>
-          <li><b>Probabilistic ensembles:</b> Drawing multiple posterior trajectories yields spatially coherent realizations and calibrated local uncertainty across unobserved mountain valleys.</li>
+          <li><b>Kriging limits:</b> Ordinary Kriging ignores terrain; KED assumes a single linear lapse rate that fails during winter valley inversions and Foehn events.</li>
+          <li><b>Zero-shot prior:</b> One generative model handles arbitrary missing-station layouts at test time without retraining.</li>
+          <li><b>Probabilistic output:</b> Ensemble sampling yields sharp 1 km fields and calibrated local uncertainty across unobserved Alpine valleys.</li>
         </ul>
       </>
     ),
@@ -469,36 +508,32 @@ const CARD_REGISTRY = {
 
   data: {
     num: '02',
-    title: 'Swiss Open Data & Evaluation Protocol',
+    title: 'Swiss Open Data & Protocol',
     goldTop: false,
-    grow: true,
+    grow: false,
     body: (
       <>
         <div className="stat-row">
           <div className="stat-box">
             <div className="stat-val">12,419</div>
-            <div className="stat-lbl"><b>Daily Fields (1991–2024)</b><br />Train 28 yr · Val 3 yr · Test 3 yr</div>
+            <div className="stat-lbl"><b>Daily Fields (1991–2024)</b><br />Train 28 · Val 3 · Test 3 yr</div>
           </div>
           <div className="stat-box">
             <div className="stat-val">46,718</div>
-            <div className="stat-lbl"><b>Valid 1 km Swiss Pixels</b><br />LV95 grid padded to 256 × 384</div>
+            <div className="stat-lbl"><b>1 km Swiss Pixels</b><br />LV95 padded to 256 × 384</div>
           </div>
           <div className="stat-box accent">
             <div className="stat-val">148</div>
-            <div className="stat-lbl"><b>SwissMetNet Stations</b><br />203–3,571 m · 37 above 1,500 m</div>
+            <div className="stat-lbl"><b>SwissMetNet Stations</b><br />203–3,571 m (37 &gt;1,500 m)</div>
           </div>
         </div>
-        <p>
-          We combine three public Swiss LV95 (<code>EPSG:2056</code>) datasets split strictly by year to prevent temporal autocorrelation leakage: <b>Train</b> (1991–2018), <b>Val</b> (2019–2021), and <b>untouched Test</b> (2022–2024, 36 stratified days).
-        </p>
         <ul>
-          <li><b>Gridded Target (MeteoSwiss TabsD):</b> Operational daily mean air temperature at 1 km resolution across Switzerland.</li>
-          <li><b>Static Topography (swisstopo swissALTIRegio):</b> 7 conditioning channels — standardized elevation, slope, sin/cos aspect, normalized coordinates, and Swiss mask.</li>
-          <li><b>Dual Evaluation Regimes:</b> Benchmarked on both <i>grid-consistent</i> pseudo-observations and <i>real-station</i> daily CSVs across 5 hold-out schemes (random 20/50/80%, Valais block, Alpine &gt;1,500 m).</li>
+          <li><b>Targets &amp; terrain:</b> MeteoSwiss <code>TabsD</code> (1 km daily temp.) + 7 static <code>swissALTIRegio</code> channels (DEM, slope, aspect, coords, mask).</li>
+          <li><b>Strict temporal split &amp; 5 hold-outs:</b> Untouched 2022–2024 test set evaluated on grid-consistent &amp; real station CSVs (random 20/50/80%, Valais block, Alpine &gt;1,500 m).</li>
         </ul>
         <div className="fig">
           <div className="fig-wrap"><img src="poster_fig1_domain.png" alt="1 km Swiss Topography and Stations" /></div>
-          <div className="cap"><b>Figure 1:</b> (a) Aligned 1 km Swiss DEM with 148 SwissMetNet stations and the Valais regional hold-out block. (b) Scaling from 2 km to 1 km cuts mean point-vs-cell elevation mismatch from 166 m to 105 m.</div>
+          <div className="cap"><b>Figure 1:</b> (a) 1 km Swiss DEM, 148 stations, and Valais block. (b) Moving 2 km → 1 km cuts mean station-to-cell elevation offset from 166 m to 105 m.</div>
         </div>
       </>
     ),
@@ -506,65 +541,136 @@ const CARD_REGISTRY = {
 
   method: {
     num: '03',
-    title: 'Method: OT-CFM Prior & FlowDPS Guidance',
+    title: 'Method: OT-CFM Prior & FlowDPS',
     goldTop: false,
     grow: false,
     body: (
       <>
         <div className="pipe">
           <div className="pipe-box">
-            <div className="pipe-title">1. Sparse Stations</div>
-            <div className="pipe-sub">y + Elev-Adj</div>
+            <div className="pipe-title">1. Stations y</div>
+            <div className="pipe-sub">Ridge Elev-Adj</div>
           </div>
           <div className="pipe-arr">→</div>
           <div className="pipe-box">
-            <div className="pipe-title">2. OT-CFM Prior</div>
+            <div className="pipe-title">2. OT-CFM v<sub>θ</sub></div>
             <div className="pipe-sub">Patch4 + FiLM</div>
           </div>
           <div className="pipe-arr">→</div>
           <div className="pipe-box accent">
-            <div className="pipe-title">3. FlowDPS Step</div>
-            <div className="pipe-sub">ΠGDM Gradient</div>
+            <div className="pipe-title">3. FlowDPS</div>
+            <div className="pipe-sub">ΠGDM Guidance</div>
           </div>
           <div className="pipe-arr">→</div>
           <div className="pipe-box">
-            <div className="pipe-title">4. 1 km Ensemble</div>
-            <div className="pipe-sub">Mean ± Std (K=12)</div>
+            <div className="pipe-title">4. Ensemble</div>
+            <div className="pipe-sub">1 km Mean ± Std</div>
           </div>
         </div>
         <p>
-          <b>1. Masked OT-CFM Prior.</b> We learn a velocity field {'$v_\\theta(x_t, t, c)$'} along straight Optimal Transport paths {'$x_t = (1-t)x_0 + t x_1$'} conditioned on 7 terrain maps and cyclical day-of-year {'$(\\sin, \\cos)$'}, masking both noise and loss strictly inside Switzerland {'$M$'}:
+          <b>1. Masked OT-CFM Prior (11.3M params).</b> Learn velocity {'$v_\\theta(x_t,t,c)$'} along {'$x_t=(1-t)x_0+tx_1$'} conditioned on 7 terrain maps + cyclical day-of-year, masked to Switzerland {'$M$'}:
         </p>
         <div className="eq">
           {'$\\mathcal{L}(\\theta) = \\mathbb{E}_{t, x_0, x_1}\\!\\left[ \\frac{\\| M \\odot (v_\\theta(x_t, t, c) - (x_1 - x_0)) \\|_2^2}{\\|M\\|_1} \\right]$'}
         </div>
         <p>
-          <b>2. 1 km Patch4 U-Net + Full-Res FiLM Refine (11.3M params).</b> A 4×4 <code>PixelUnshuffle</code> stem feeds a 2D U-Net with global 16×24 self-attention (~2 min/epoch on Apple M4 Pro MPS). Adding a full-resolution time-conditioned FiLM residual head and learned {'$x_t$'} skip eliminates sub-patch white-noise speckle, cutting 1 km Summer PSD log10 error <b>22×</b> (0.249 → <b>0.011</b>).
+          <b>Architecture:</b> 4×4 <code>PixelUnshuffle</code> U-Net + 16×24 self-attention + full-res time-conditioned FiLM residual head (cuts 1 km Summer PSD error <b>22×</b>: 0.249 → <b>0.011</b>).
         </p>
         <p>
-          <b>3. Zero-Shot Posterior Guidance (FlowDPS vs. PnP-Flow).</b> Given sparse bilinear operator {'$y = \\mathcal{A}(x_1) + \\varepsilon$'}, FlowDPS backpropagates the exact {'$\\Pi$'}GDM-weighted likelihood residual through the Tweedie predictor {'$\\hat{x}_1 = x_t + (1-t)v_\\theta$'}:
+          <b>2. Zero-Shot FlowDPS Guidance.</b> Backpropagate {'$\\Pi$'}GDM likelihood through Tweedie estimate {'$\\hat{x}_1=x_t+(1-t)v_\\theta$'} (with daily Ridge lapse-rate shift for real point stations):
         </p>
         <div className="eq">
           {'$v^{\\text{cond}}_t = v_\\theta - \\gamma\\,\\frac{1-t}{\\max(t,0.1)}\\,\\nabla_{x_t}\\!\\left[\\tfrac{1}{2}(y-\\mathcal{A}\\hat{x}_1)^\\top (r_t^2 \\mathcal{A}\\mathcal{A}^\\top + \\sigma_y^2 I)^{-1}(y-\\mathcal{A}\\hat{x}_1)\\right]$'}
         </div>
-        <p>
-          <b>4. Sub-Grid Elevation Adjustment (Real Stations).</b> To reconcile point stations with 1 km grid cells without test leakage, we estimate each day&apos;s vertical lapse rate {'$\\hat{\\gamma}_d$'} via Ridge OLS on observed stations only and shift observations by {'$-\\hat{\\gamma}_d(z_{\\text{st}} - z_{\\text{grid}})$'}.
-        </p>
+      </>
+    ),
+  },
+
+  ablations: {
+    num: '04',
+    title: 'Conditioning Ablations & Calibration',
+    goldTop: false,
+    grow: true,
+    body: (
+      <>
+        <table>
+          <thead>
+            <tr>
+              <th>Variant (2 km Val, FlowDPS)</th>
+              <th className="num">Rand 50%</th>
+              <th className="num">Valais</th>
+              <th className="num">Alpine &gt;1.5k</th>
+              <th className="num">Grid</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>KED Baseline (Linear Drift)</td>
+              <td className="num">1.03 °C</td>
+              <td className="num">1.25 °C</td>
+              <td className="num">1.55 °C</td>
+              <td className="num">1.15 °C</td>
+            </tr>
+            <tr>
+              <td>FM · No Terrain</td>
+              <td className="num">0.76 °C</td>
+              <td className="num">1.38 °C</td>
+              <td className="num">2.09 (+44%)</td>
+              <td className="num">1.50 °C</td>
+            </tr>
+            <tr>
+              <td>FM · No Calendar</td>
+              <td className="num">0.90 °C</td>
+              <td className="num">1.72 °C</td>
+              <td className="num">2.84 (+95%)</td>
+              <td className="num">2.05 °C</td>
+            </tr>
+            <tr className="highlight-row">
+              <td><b>FM · Full (Terrain + Calendar)</b></td>
+              <td className="num best">0.72 °C</td>
+              <td className="num best">1.12 °C</td>
+              <td className="num best">1.46 °C</td>
+              <td className="num best">1.06 °C</td>
+            </tr>
+          </tbody>
+        </table>
+        <div className="stat-row" style={{ marginTop: '3mm', marginBottom: '3.5mm' }}>
+          <div className="stat-box accent">
+            <div className="stat-val">0.96</div>
+            <div className="stat-lbl"><b>Spread-Skill Ratio</b><br />Ideal calibration = 1.00</div>
+          </div>
+          <div className="stat-box">
+            <div className="stat-val">0.011</div>
+            <div className="stat-lbl"><b>Summer PSD Error</b><br />22× better w/ FiLM head</div>
+          </div>
+          <div className="stat-box">
+            <div className="stat-val">11.3M</div>
+            <div className="stat-lbl"><b>1 km U-Net Params</b><br />~2 min/epoch (M4 Pro)</div>
+          </div>
+        </div>
+        <ul>
+          <li><b>Extrapolation requires both cues:</b> Dropping terrain (+44%) or calendar (+95%) breaks unseen Alpine peaks.</li>
+          <li><b>Honest limitation:</b> On linear summer (JJA) days, KED remains slightly sharper (0.85 vs. 1.01 °C).</li>
+        </ul>
+        <div className="meta-foot">
+          <span>MeteoSwiss OGD (TabsD, RhiresD, SwissMetNet) · swisstopo</span>
+          <span>github.com/frdxrfy/swiss-climate-flow</span>
+        </div>
       </>
     ),
   },
 
   visual: {
-    num: '04',
+    num: '05',
     title: 'Visual Reconstruction & Uncertainty (1 km Test)',
     goldTop: true,
-    grow: true,
+    grow: false,
     body: (
       <>
         <div className="fig">
           <div className="fig-wrap"><img src="poster_fig2_winter_6panel.png" alt="1 km Winter Reconstruction" /></div>
           <div className="cap">
-            <b>Figure 2 (Untouched Winter Test Case, 2022-12-15, 50% Stations Hidden):</b> Top row compares 1 km ground truth (a) against KED (b, 1.29 °C RMSE) and FM-FlowDPS posterior mean (c, <b>0.87 °C, −33%</b>; OK blurs to 2.04 °C). Bottom row shows KED&apos;s systematic valley inversion errors in Valais, Bernese Oberland, and Engadin (d), markedly reduced errors for FM-FlowDPS (e), and calibrated ensemble std (f, K = 12) peaking in data-sparse valleys.
+            <b>Figure 2 (Winter Test 2022-12-15, 50% Hidden):</b> FM-FlowDPS (c, <b>0.87 °C, −33%</b>) resolves Alpine cold-pool inversions missed by KED (b, 1.29 °C; d), with calibrated ensemble std (f, K=12) peaking in unobserved valleys.
           </div>
         </div>
       </>
@@ -572,41 +678,41 @@ const CARD_REGISTRY = {
   },
 
   results: {
-    num: '05',
+    num: '06',
     title: 'Quantitative Results — Untouched 1 km Test (2022–2024)',
     goldTop: false,
-    grow: true,
+    grow: false,
     body: (
       <>
         <div className="stat-row">
           <div className="stat-box accent">
             <div className="stat-val">−40.4%</div>
-            <div className="stat-lbl"><b>Winter (DJF) RMSE vs. KED</b><br />0.92 vs. 1.54 °C (50% hidden)</div>
+            <div className="stat-lbl"><b>Winter (DJF) vs. KED</b><br />0.92 vs. 1.54 °C</div>
           </div>
           <div className="stat-box">
             <div className="stat-val">0.915 °C</div>
-            <div className="stat-lbl"><b>1 km Test RMSE (50% hidden)</b><br />−23.5% vs. KED · −73.7% vs. OK</div>
+            <div className="stat-lbl"><b>1 km Test (50% hidden)</b><br />−23.5% vs. KED · −73.7% vs. OK</div>
           </div>
           <div className="stat-box">
             <div className="stat-val">1.189 °C</div>
-            <div className="stat-lbl"><b>Real Stations (Elev-Adj)</b><br />Beats KED (1.33 °C) &amp; grid (0.92)</div>
+            <div className="stat-lbl"><b>Real Stations (Elev-Adj)</b><br />Beats KED (1.33 °C)</div>
           </div>
         </div>
 
         <table>
           <thead>
             <tr>
-              <th>Regime &amp; Hold-Out Split</th>
+              <th>Regime &amp; Split</th>
               <th className="num">OK</th>
               <th className="num">KED</th>
-              <th className="num">PnP-Flow</th>
+              <th className="num">PnP</th>
               <th className="num">FlowDPS (Ours)</th>
-              <th className="num">Grid RMSE (KED→Ours)</th>
+              <th className="num">Grid (KED→Ours)</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td>Grid · Random 20% hidden</td>
+              <td>Grid · Random 20%</td>
               <td className="num">3.73</td>
               <td className="num">1.21</td>
               <td className="num">3.36</td>
@@ -614,7 +720,7 @@ const CARD_REGISTRY = {
               <td className="num">1.09 → <b className="best">0.80</b></td>
             </tr>
             <tr className="highlight-row">
-              <td><b>Grid · Random 50% hidden</b></td>
+              <td><b>Grid · Random 50%</b></td>
               <td className="num">3.48</td>
               <td className="num">1.20</td>
               <td className="num">3.65</td>
@@ -622,7 +728,7 @@ const CARD_REGISTRY = {
               <td className="num">1.15 → <b className="best">0.90</b></td>
             </tr>
             <tr>
-              <td>Grid · Random 80% hidden</td>
+              <td>Grid · Random 80%</td>
               <td className="num">3.63</td>
               <td className="num">1.29</td>
               <td className="num">4.25</td>
@@ -630,7 +736,7 @@ const CARD_REGISTRY = {
               <td className="num">1.24 → 1.30</td>
             </tr>
             <tr>
-              <td>Grid · Valais regional block</td>
+              <td>Grid · Valais block</td>
               <td className="num">3.80</td>
               <td className="num">1.42</td>
               <td className="num">3.54</td>
@@ -638,7 +744,7 @@ const CARD_REGISTRY = {
               <td className="num">1.10 → <b className="best">0.92</b></td>
             </tr>
             <tr>
-              <td>Grid · Alpine &gt; 1,500 m</td>
+              <td>Grid · Alpine &gt;1.5k m</td>
               <td className="num">6.87</td>
               <td className="num">1.98</td>
               <td className="num">3.99</td>
@@ -646,7 +752,7 @@ const CARD_REGISTRY = {
               <td className="num">1.42 → <b className="best">1.24</b></td>
             </tr>
             <tr className="highlight-row">
-              <td><b>Real · Random 50% (Elev-Adj)</b></td>
+              <td><b>Real · Random 50% (Adj)</b></td>
               <td className="num">3.93</td>
               <td className="num">1.33</td>
               <td className="num">—</td>
@@ -654,7 +760,7 @@ const CARD_REGISTRY = {
               <td className="num">1.22 → <b className="best">0.92</b></td>
             </tr>
             <tr className="highlight-row">
-              <td><b>Real · Alpine &gt;1,500 m (Elev-Adj)</b></td>
+              <td><b>Real · Alpine &gt;1.5k (Adj)</b></td>
               <td className="num">7.79</td>
               <td className="num">2.18</td>
               <td className="num">—</td>
@@ -666,68 +772,25 @@ const CARD_REGISTRY = {
 
         <div className="fig">
           <div className="fig-wrap"><img src="poster_fig3_benchmarks_2panel.png" alt="1 km Benchmarks" /></div>
-          <div className="cap"><b>Figure 3:</b> (a) At 1 km, stations occupy ~0.16% of pixels; gradient-free PnP-Flow degrades rapidly while FlowDPS stays below KED across 20–80% sparsity. (b) Daily lapse-rate adjustment closes the sub-grid elevation gap on operational SwissMetNet stations.</div>
+          <div className="cap"><b>Figure 3:</b> (a) FlowDPS beats KED across 20–80% sparsity while PnP-Flow degrades. (b) Daily lapse-rate adjustment closes the sub-grid gap on operational SwissMetNet stations.</div>
         </div>
       </>
     ),
   },
 
-  ablations: {
-    num: '06',
-    title: 'Conditioning Ablations, Calibration & Takeaways',
-    goldTop: false,
-    grow: false,
+  precip: {
+    num: '07',
+    title: 'Precipitation Analysis (MeteoSwiss RhiresD)',
+    goldTop: true,
+    grow: true,
     body: (
       <>
-        <table>
-          <thead>
-            <tr>
-              <th>Model Variant (2 km Val, FlowDPS)</th>
-              <th className="num">Rand 50%</th>
-              <th className="num">Valais Block</th>
-              <th className="num">Alpine &gt;1,500 m</th>
-              <th className="num">Alpine Grid</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>KED Baseline (Linear Elevation Drift)</td>
-              <td className="num">1.03 °C</td>
-              <td className="num">1.25 °C</td>
-              <td className="num">1.55 °C</td>
-              <td className="num">1.15 °C</td>
-            </tr>
-            <tr>
-              <td>FM · No Terrain (coords + mask only)</td>
-              <td className="num">0.76 °C</td>
-              <td className="num">1.38 °C</td>
-              <td className="num">2.09 °C (+44%)</td>
-              <td className="num">1.50 °C</td>
-            </tr>
-            <tr>
-              <td>FM · No Calendar (no day-of-year)</td>
-              <td className="num">0.90 °C</td>
-              <td className="num">1.72 °C</td>
-              <td className="num">2.84 °C (+95%)</td>
-              <td className="num">2.05 °C</td>
-            </tr>
-            <tr className="highlight-row">
-              <td><b>FM · Full Model (Terrain + Calendar)</b></td>
-              <td className="num best">0.72 °C</td>
-              <td className="num best">1.12 °C</td>
-              <td className="num best">1.46 °C</td>
-              <td className="num best">1.06 °C</td>
-            </tr>
-          </tbody>
-        </table>
-        <ul>
-          <li><b>Both conditions are essential under extrapolation:</b> Without terrain, the U-Net memorizes fixed geography on nearby pixels but fails on unseen peaks (+44%); without season, winter high-altitude error nearly doubles (+95%).</li>
-          <li><b>Physical fidelity &amp; calibrated uncertainty:</b> 1 km Test ensembles achieve <b>SSR = 0.96</b> (ideal = 1.00) and match real Swiss spatial spectra to the 1 km Nyquist limit (Summer PSD log10 err = <b>0.011</b>).</li>
-          <li><b>Honest limitation &amp; future work:</b> On summer (JJA) grid-consistent days, KED remains slightly sharper (0.85 vs. 1.01 °C) due to near-linear lapse rates. Next, we extend this exact pipeline to non-Gaussian daily precipitation (<code>RhiresD</code>).</li>
-        </ul>
-        <div className="meta-foot">
-          <span>Data: MeteoSwiss OGD (TabsD, SwissMetNet) · swisstopo (swissALTIRegio)</span>
-          <span>github.com/frdxrfy/swiss-climate-flow</span>
+        <div className="placeholder-slot">
+          <div className="placeholder-badge">Reserved Section · Work in Progress</div>
+          <div className="placeholder-title">1 km Daily Precipitation Reconstruction (RhiresD)</div>
+          <div className="placeholder-sub">
+            Reserved for zero-inflated, heavy-tailed daily precipitation experiments (log1p OT-CFM + FlowDPS vs. Kriging: wet-day CSI, extreme 99th-percentile quantiles, and Alpine storm maps).
+          </div>
         </div>
       </>
     ),
@@ -736,14 +799,12 @@ const CARD_REGISTRY = {
 
 const DEFAULT_LAYOUT = {
   columns: [
-    { id: 'col1', widthMm: 386, cards: ['motivation', 'data', 'method'] },
-    { id: 'col2', widthMm: null, cards: ['visual', 'results', 'ablations'] },
+    { id: 'col1', widthMm: 386, cards: ['motivation', 'data', 'method', 'ablations'] },
+    { id: 'col2', widthMm: null, cards: ['visual', 'results', 'precip'] },
   ],
 };
-const DEFAULT_CARD_HEIGHTS = {
-  visual: 318,
-};
-const DEFAULT_FONT_SCALE = 2.12;
+const DEFAULT_CARD_HEIGHTS = {};
+const DEFAULT_FONT_SCALE = 2.24;
 const DEFAULT_LOGOS = [
   { src: 'logos/usi-logo.svg', alt: 'USI Lugano', heightMm: 50 },
 ];
@@ -754,7 +815,7 @@ const DEFAULT_LOGOS = [
 function cloneLayout(layout) {
   return { columns: layout.columns.map(c => ({ id: c.id, widthMm: c.widthMm, cards: [...c.cards] })) };
 }
-const LS_KEY = 'usiSwissClimatePosterConfigV4';
+const LS_KEY = 'usiSwissClimatePosterConfigV6';
 function getFullConfig(layout, cardHeights, fontScale, logos) {
   return { columns: layout.columns, cardHeights, fontScale, logos };
 }
