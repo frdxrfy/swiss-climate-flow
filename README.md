@@ -23,7 +23,9 @@ We train a **terrain- and season-conditioned Optimal Transport Conditional Flow 
 | Real Stations | High-Alt (>1,500 m) | 7.791 °C | 2.182 °C | **1.843 °C** *(Elev-Adj)* | 1.478 °C | **1.195 °C** |
 
 - **Winter Alpine gain**: On 1 km Test (50% hidden, DJF winter), `FM-FlowDPS` cuts held-out station RMSE by **40.4%** vs. `KED` (`0.921 °C` vs. `1.544 °C`), capturing non-linear valley inversions and Foehn patterns that linear elevation drift misses.
-- **Poster & figures**: See [docs/poster/swiss_climate_flow_poster_a0.pdf](docs/poster/swiss_climate_flow_poster_a0.pdf) (vertical A0 USI poster) and [docs/poster_figures/](docs/poster_figures) (`fig1`–`fig7`, 300 DPI PNG + vector PDF).
+- **144-day Test confirmation & Supervised Conditional U-Net baseline (`2022–2024`)**: Across 144 seasonally stratified test days, `FM-FlowDPS` significantly beats `KED` on Grid 50% (`−0.30 °C`, 95% CI `[−0.36, −0.24]`) and Real Alpine `>1,500 m` (`−0.22 °C`, `[−0.35, −0.08]`), beats an equal-capacity `11.3M` supervised `Cond-UNet` on real Winter stations (`1.37` vs. `1.43 °C`), statistically ties `Cond-UNet` on real Alpine `>1,500 m` (`1.70` vs. `1.68 °C`), stays **2.1× sharper** spatially (`PSD 0.075` vs. `0.162`), and avoids OOD calibration collapse (`SSR 0.89–0.94` vs. `0.66`).
+- **1 km Daily Precipitation Extension (`RhiresD`, `log1p` OT-CFM)**: Using the identical `11.3M` backbone + `log1p` transform, `FM-FlowDPS` beats both `log1p` `OK` and `KED` on heavy rainfall (`CSI > 10 mm/day`) across all realistic splits (`0.73` vs. `0.61 / 0.54` on Alpine `>1,500 m`; `0.62` vs. `0.56 / 0.54` on real `SwissMetNet` `rre150d0`), cuts `2023-11-14` Alpine storm RMSE **−54%** vs. `KED` (`5.49` vs. `11.95 mm`), and reduces spatial PSD error **2.3×** vs. `OK`.
+- **Poster & figures**: See [docs/poster/swiss_climate_flow_poster_a0.pdf](docs/poster/swiss_climate_flow_poster_a0.pdf) (complete vertical A0 USI poster including Section 07 `RhiresD`) and [docs/poster_figures/](docs/poster_figures) (`fig1`–`fig9`, 300 DPI PNG + vector PDF).
 
 ## Quickstart & Full Reproduction
 
@@ -53,8 +55,17 @@ uv run python scripts/run_guidance.py --ckpt checkpoints/tabsd_1km_main_best.pt 
 uv run python scripts/train_fm.py --config configs/tabsd_2km.yaml --ablation no_terrain --epochs 20
 uv run python scripts/train_fm.py --config configs/tabsd_2km.yaml --ablation no_calendar --epochs 20
 
-# 8. Generate all 7 poster-ready figures (PNG + vector PDF)
+# 8. Generate all poster-ready figures (PNG + vector PDF)
 uv run python scripts/make_poster_figures.py --eval-split test
+
+# 9. Optional: 1 km RhiresD precipitation track + Supervised Cond-UNet + 144-day CIs
+uv run python scripts/download_ogd.py --start-year 1991 --end-year 2024 --workers 3 --skip-dem --skip-smn --skip-tabsd --include-rhiresd
+uv run python scripts/preprocess_rhiresd.py
+uv run python scripts/train_fm.py --config configs/rhiresd_1km.yaml
+uv run python scripts/eval_rhiresd.py --eval-split test
+uv run python scripts/train_cond_unet.py --epochs 30 --eval-split test
+uv run python scripts/eval_tabsd_expanded.py --per-month 4
+uv run python scripts/make_overnight_figures.py
 ```
 
 ## Repository Structure

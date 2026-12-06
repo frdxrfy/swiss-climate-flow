@@ -184,3 +184,21 @@ def load_tabsd_year(nc_path: Path) -> tuple[np.ndarray, np.ndarray]:
             arr = arr[:, ::-1, :].copy()
         dates = ds["time"].values.astype("datetime64[D]")
     return pad_grid(arr, fill_value=np.nan), dates
+
+
+def load_rhiresd_year(nc_path: Path) -> tuple[np.ndarray, np.ndarray]:
+    """Load one yearly RhiresD NetCDF, aligned to exact TabsD (240x370) LV95 grid and padded."""
+    with xr.open_dataset(nc_path) as ds:
+        # RhiresD spans slightly wider N [1059500..1323500]; slice exact TabsD LV95 centers
+        n_min = N_MAX_CENTER - (RAW_H - 1) * GRID_STEP_M  # 1064500.0
+        e_max = E_MIN_CENTER + (RAW_W - 1) * GRID_STEP_M  # 2843500.0
+        n_vals = ds["N"].values
+        n_slice = slice(n_min, N_MAX_CENTER) if n_vals[0] < n_vals[-1] else slice(N_MAX_CENTER, n_min)
+        sub = ds["RhiresD"].sel(N=n_slice, E=slice(E_MIN_CENTER, e_max))
+        arr = sub.values.astype(np.float32)
+        if sub["N"].values[0] < sub["N"].values[-1]:
+            arr = arr[:, ::-1, :].copy()
+        assert arr.shape[-2:] == (RAW_H, RAW_W), f"Unexpected sliced RhiresD shape {arr.shape}"
+        arr = np.where(np.isfinite(arr), np.maximum(arr, 0.0), np.nan)
+        dates = ds["time"].values.astype("datetime64[D]")
+    return pad_grid(arr, fill_value=np.nan), dates

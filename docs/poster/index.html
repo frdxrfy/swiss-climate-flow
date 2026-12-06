@@ -650,7 +650,8 @@ const CARD_REGISTRY = {
         </div>
         <ul>
           <li><b>Extrapolation requires both cues:</b> Dropping terrain (+44%) or calendar (+95%) breaks unseen Alpine peaks.</li>
-          <li><b>Honest limitation:</b> On linear summer (JJA) days, KED remains slightly sharper (0.85 vs. 1.01 °C).</li>
+          <li><b>Vs. supervised Cond-UNet (144-day Test):</b> Zero-shot FlowDPS beats Cond-UNet on real Winter (<b>1.37</b> vs. 1.43 °C), ties on real Alpine &gt;1.5k m (1.70 vs. 1.68 °C), stays <b>2.1× sharper</b> (PSD 0.075 vs. 0.162), and avoids OOD calibration collapse (<b>SSR 0.89–0.94</b> vs. 0.66).</li>
+          <li><b>144-day statistical confirmation:</b> Beats KED by <b>−0.30 °C</b> [−0.36, −0.24] on Grid 50% and <b>−0.22 °C</b> [−0.35, −0.08] on Real Alpine; KED stays sharper on real summer days (0.89 vs. 1.06 °C).</li>
         </ul>
         <div className="meta-foot">
           <span>MeteoSwiss OGD (TabsD, RhiresD, SwissMetNet) · swisstopo</span>
@@ -780,18 +781,66 @@ const CARD_REGISTRY = {
 
   precip: {
     num: '07',
-    title: 'Precipitation Analysis (MeteoSwiss RhiresD)',
+    title: 'Precipitation Extension — 1 km RhiresD (log1p OT-CFM)',
     goldTop: true,
     grow: true,
     body: (
       <>
-        <div className="placeholder-slot">
-          <div className="placeholder-badge">Reserved Section · Work in Progress</div>
-          <div className="placeholder-title">1 km Daily Precipitation Reconstruction (RhiresD)</div>
-          <div className="placeholder-sub">
-            Reserved for zero-inflated, heavy-tailed daily precipitation experiments (log1p OT-CFM + FlowDPS vs. Kriging: wet-day CSI, extreme 99th-percentile quantiles, and Alpine storm maps).
+        <table>
+          <thead>
+            <tr>
+              <th>1 km Test (2022–2024)</th>
+              <th className="num">OK CSI<sub>10</sub></th>
+              <th className="num">KED CSI<sub>10</sub></th>
+              <th className="num">FlowDPS CSI<sub>10</sub> ↑</th>
+              <th className="num">RMSE (KED→Ours)</th>
+              <th className="num">PSD (OK→Ours)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Grid · Random 50%</td>
+              <td className="num">0.67</td>
+              <td className="num">0.64</td>
+              <td className="num best">0.70 <span className="delta">(+9%)</span></td>
+              <td className="num">2.87 → <b className="best">2.77</b></td>
+              <td className="num">0.29 → <b className="best">0.13</b></td>
+            </tr>
+            <tr>
+              <td>Grid · Valais block</td>
+              <td className="num">0.45</td>
+              <td className="num">0.28</td>
+              <td className="num best">0.47 <span className="delta">(+67%)</span></td>
+              <td className="num">3.65 → <b className="best">3.24</b></td>
+              <td className="num">0.24 → <b className="best">0.09</b></td>
+            </tr>
+            <tr className="highlight-row">
+              <td><b>Grid · Alpine &gt;1.5k m</b></td>
+              <td className="num">0.61</td>
+              <td className="num">0.54</td>
+              <td className="num best">0.73 <span className="delta">(+35%)</span></td>
+              <td className="num">4.52 → <b className="best">2.59</b></td>
+              <td className="num">0.27 → <b className="best">0.11</b></td>
+            </tr>
+            <tr className="highlight-row">
+              <td><b>Real SMN · Random 50%</b></td>
+              <td className="num">0.56</td>
+              <td className="num">0.54</td>
+              <td className="num best">0.62 <span className="delta">(+15%)</span></td>
+              <td className="num">3.67 → <b className="best">3.66</b></td>
+              <td className="num">0.32 → <b className="best">0.13</b></td>
+            </tr>
+          </tbody>
+        </table>
+        <div className="fig">
+          <div className="fig-wrap"><img src="poster_fig4_rhiresd_section07.png" alt="1 km RhiresD Storm Reconstruction" /></div>
+          <div className="cap">
+            <b>Figure 4 (Alpine Storm 2023-11-14, 50% Hidden):</b> Linear KED hallucinates rainfall on peaks (11.95 mm; OK 8.69 mm), while <code>log1p</code> FM-FlowDPS (<b>5.49 mm, −54%</b>) recovers the Prealpine rain band and Ticino rain shadow.
           </div>
         </div>
+        <ul style={{ marginTop: '2mm' }}>
+          <li><b>Zero-inflated generalization:</b> Same 11.3M architecture + <code>log1p</code> transform beats OK &amp; KED on heavy rain (<code>CSI &gt;10 mm</code>) across all splits and cuts spectral error <b>2.3×</b> vs. OK (<code>SSR = 1.07–1.20</code>).</li>
+        </ul>
       </>
     ),
   },

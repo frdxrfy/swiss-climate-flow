@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
@@ -20,6 +21,11 @@ TABSD_URL_TMPL = (
     "ogd-surface-derived-grid-archive.tabsd_ch01r.swiss.lv95_"
     "{year}0101000000_{year}1231000000.nc"
 )
+RHIRESD_URL_TMPL = (
+    "https://data.geo.admin.ch/ch.meteoschweiz.ogd-surface-derived-grid/archive-ch/"
+    "ogd-surface-derived-grid-archive.rhiresd_ch01h.swiss.lv95_"
+    "{year}0101000000_{year}1231000000.nc"
+)
 SMN_BASE = "https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn"
 SWISSALTIREGIO_TIF = (
     "https://data.geo.admin.ch/ch.swisstopo.swissaltiregio/"
@@ -35,23 +41,37 @@ GRID_HEIGHT = 240
 GRID_WIDTH = 370
 
 
-def download_file(url: str, dest: Path, min_bytes: int = 1024) -> tuple[Path, str]:
-    """Download a file atomically with skip-if-exists check."""
+def download_file(
+    url: str, dest: Path, min_bytes: int = 1024, retries: int = 4
+) -> tuple[Path, str]:
+    """Download a file atomically with skip-if-exists check and 5xx backoff retries."""
     dest.parent.mkdir(parents=True, exist_ok=True)
     if dest.exists() and dest.stat().st_size >= min_bytes:
         return dest, "cached"
 
     tmp = dest.with_suffix(dest.suffix + ".part")
-    with requests.get(url, stream=True, timeout=120) as r:
-        if r.status_code == 404:
-            return dest, "404"
-        r.raise_for_status()
-        with tmp.open("wb") as fh:
-            for chunk in r.iter_content(chunk_size=1024 * 1024):
-                if chunk:
-                    fh.write(chunk)
-    tmp.replace(dest)
-    return dest, "downloaded"
+    last_exc: Exception | None = None
+    for attempt in range(retries):
+        try:
+            with requests.get(url, stream=True, timeout=180) as r:
+                if r.status_code == 404:
+                    return dest, "404"
+                if r.status_code in {429, 500, 502, 503, 504}:
+                    raise requests.HTTPError(f"{r.status_code} transient error", response=r)
+                r.raise_for_status()
+                with tmp.open("wb") as fh:
+                    for chunk in r.iter_content(chunk_size=1024 * 1024):
+                        if chunk:
+                            fh.write(chunk)
+            tmp.replace(dest)
+            return dest, "downloaded"
+        except Exception as exc:  # noqa: BLE001
+            last_exc = exc
+            if tmp.exists():
+                tmp.unlink(missing_ok=True)
+            if attempt + 1 < retries:
+                time.sleep(2.0 * (2**attempt))
+    raise RuntimeError(f"Failed after {retries} attempts for {url}: {last_exc}") from last_exc
 
 
 def download_tabsd(raw_dir: Path, start_year: int, end_year: int, workers: int) -> None:
@@ -79,6 +99,33 @@ def download_tabsd(raw_dir: Path, start_year: int, end_year: int, workers: int) 
     print(f"TabsD done: {counts}")
     if counts["failed"] > 0:
         raise RuntimeError(f"Failed to download {counts['failed']} TabsD years")
+
+
+def download_rhiresd(raw_dir: Path, start_year: int, end_year: int, workers: int) -> None:
+    out_dir = raw_dir / "rhiresd"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    years = list(range(start_year, end_year + 1))
+    print(f"Downloading RhiresD NetCDF files ({start_year}-{end_year}, {len(years)} years)...")
+
+    tasks = {}
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        for y in years:
+            url = RHIRESD_URL_TMPL.format(year=y)
+            dest = out_dir / f"rhiresd_{y}.nc"
+            tasks[ex.submit(download_file, url, dest, 1_000_000)] = y
+
+        counts = {"downloaded": 0, "cached": 0, "failed": 0}
+        for fut in tqdm(as_completed(tasks), total=len(tasks), desc="RhiresD"):
+            y = tasks[fut]
+            try:
+                _, status = fut.result()
+                counts[status] = counts.get(status, 0) + 1
+            except Exception as exc:  # noqa: BLE001
+                counts["failed"] += 1
+                print(f"  [ERROR] RhiresD {y}: {exc}")
+    print(f"RhiresD done: {counts}")
+    if counts["failed"] > 0:
+        raise RuntimeError(f"Failed to download {counts['failed']} RhiresD years")
 
 
 def download_smn(raw_dir: Path, workers: int) -> None:
@@ -186,6 +233,7 @@ def main() -> None:
     parser.add_argument("--skip-tabsd", action="store_true")
     parser.add_argument("--skip-smn", action="store_true")
     parser.add_argument("--skip-dem", action="store_true")
+    parser.add_argument("--include-rhiresd", action="store_true")
     args = parser.parse_args()
 
     if not args.skip_dem:
@@ -194,6 +242,8 @@ def main() -> None:
         download_smn(args.raw_dir, workers=args.workers)
     if not args.skip_tabsd:
         download_tabsd(args.raw_dir, args.start_year, args.end_year, workers=args.workers)
+    if args.include_rhiresd:
+        download_rhiresd(args.raw_dir, args.start_year, args.end_year, workers=args.workers)
 
 
 if __name__ == "__main__":

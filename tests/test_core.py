@@ -201,3 +201,33 @@ def test_lapse_rate_and_terrain_ablation_and_plotting(tmp_path) -> None:
     ax.plot([0, 1], [1, 2])
     saved = finalize_figure(fig, tmp_path / "test_fig", formats=("png", "pdf"), dpi=100)
     assert len(saved) == 2 and all(p.exists() and p.stat().st_size > 100 for p in saved)
+
+
+def test_precip_metrics_bootstrap_and_cond_unet_splat() -> None:
+    from swiss_climate_flow.baselines.cond_unet import splat_stations_to_grid
+    from swiss_climate_flow.eval.metrics import (
+        paired_bootstrap_ci,
+        precip_binary_metrics,
+        precip_quantile_metrics,
+    )
+
+    yt = np.array([0.0, 0.2, 1.5, 5.0, 12.0, 25.0, 0.0, 18.0])
+    yp = np.array([0.1, 0.0, 1.2, 4.5, 11.0, 24.0, 0.0, 15.0])
+    b1 = precip_binary_metrics(yt, yp, threshold_mm=1.0)
+    b10 = precip_binary_metrics(yt, yp, threshold_mm=10.0)
+    assert abs(b1["csi"] - 1.0) < 1e-6 and abs(b10["csi"] - 1.0) < 1e-6
+
+    qm = precip_quantile_metrics(yt, yp)
+    assert qm["q99_true"] > 20.0 and abs(qm["q99_rel_err"]) < 0.1
+
+    a = np.array([0.8, 0.9, 0.85, 0.95, 0.88, 0.92])
+    b = np.array([1.2, 1.3, 1.25, 1.35, 1.28, 1.32])
+    ci = paired_bootstrap_ci(a, b, n_boot=500)
+    assert ci["mean"] < -0.35 and ci["ci_hi"] < -0.3
+
+    val_g, wt_g = splat_stations_to_grid(
+        np.array([2.5, -1.0]), np.array([5.5, 10.0]), np.array([6.25, 12.0]), 16, 24
+    )
+    assert val_g.shape == (16, 24) and wt_g.shape == (16, 24)
+    assert abs(val_g[10, 12] - (-1.0)) < 1e-5 and abs(wt_g[10, 12] - 1.0) < 1e-5
+    assert abs(val_g[5, 6] - 2.5) < 1e-5 and wt_g[5, 6] > 0.0

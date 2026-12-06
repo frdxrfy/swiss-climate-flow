@@ -157,3 +157,84 @@ def psd_log_error(
     _, psd_pred = radially_averaged_psd(pred_fields, valid_mask, n_bins=n_bins)
     ok = np.isfinite(psd_true) & np.isfinite(psd_pred) & (psd_true > 1e-12) & (psd_pred > 1e-12)
     return float(np.mean(np.abs(np.log10(psd_pred[ok]) - np.log10(psd_true[ok]))))
+
+
+def precip_binary_metrics(
+    y_true: np.ndarray,
+    y_pred: np.ndarray,
+    threshold_mm: float = 1.0,
+) -> dict[str, float]:
+    """Compute Critical Success Index (CSI), F1, POD, FAR for daily precipitation exceedance."""
+    yt = np.asarray(y_true, dtype=np.float64).ravel()
+    yp = np.asarray(y_pred, dtype=np.float64).ravel()
+    ok = np.isfinite(yt) & np.isfinite(yp)
+    if not np.any(ok):
+        return {"csi": float("nan"), "f1": float("nan"), "pod": float("nan"), "far": float("nan")}
+    obs_w = yt[ok] >= threshold_mm
+    prd_w = yp[ok] >= threshold_mm
+    tp = float(np.sum(obs_w & prd_w))
+    fp = float(np.sum((~obs_w) & prd_w))
+    fn = float(np.sum(obs_w & (~prd_w)))
+    csi = tp / (tp + fp + fn) if (tp + fp + fn) > 0 else float("nan")
+    f1 = (2.0 * tp) / (2.0 * tp + fp + fn) if (2.0 * tp + fp + fn) > 0 else float("nan")
+    pod = tp / (tp + fn) if (tp + fn) > 0 else float("nan")
+    far = fp / (tp + fp) if (tp + fp) > 0 else float("nan")
+    return {"csi": csi, "f1": f1, "pod": pod, "far": far}
+
+
+def precip_quantile_metrics(
+    y_true: np.ndarray,
+    y_pred: np.ndarray,
+) -> dict[str, float]:
+    """Compare extreme precipitation tail quantiles (95th and 99th percentiles)."""
+    yt = np.asarray(y_true, dtype=np.float64).ravel()
+    yp = np.asarray(y_pred, dtype=np.float64).ravel()
+    ok = np.isfinite(yt) & np.isfinite(yp)
+    if not np.any(ok):
+        return {
+            "q95_true": float("nan"),
+            "q95_pred": float("nan"),
+            "q99_true": float("nan"),
+            "q99_pred": float("nan"),
+            "q99_rel_err": float("nan"),
+        }
+    q95_t = float(np.percentile(yt[ok], 95))
+    q95_p = float(np.percentile(yp[ok], 95))
+    q99_t = float(np.percentile(yt[ok], 99))
+    q99_p = float(np.percentile(yp[ok], 99))
+    rel99 = float((q99_p - q99_t) / max(q99_t, 1e-6))
+    return {
+        "q95_true": q95_t,
+        "q95_pred": q95_p,
+        "q99_true": q99_t,
+        "q99_pred": q99_p,
+        "q99_rel_err": rel99,
+    }
+
+
+def paired_bootstrap_ci(
+    vals_a: np.ndarray,
+    vals_b: np.ndarray | None = None,
+    n_boot: int = 2000,
+    alpha: float = 0.05,
+    seed: int = 42,
+) -> dict[str, float]:
+    """Bootstrap mean and (1-alpha) CI for a metric array or paired difference (vals_a - vals_b)."""
+    a = np.asarray(vals_a, dtype=np.float64).ravel()
+    if vals_b is not None:
+        b = np.asarray(vals_b, dtype=np.float64).ravel()
+        ok = np.isfinite(a) & np.isfinite(b)
+        diff = a[ok] - b[ok]
+    else:
+        diff = a[np.isfinite(a)]
+    if diff.size == 0:
+        return {"mean": float("nan"), "ci_lo": float("nan"), "ci_hi": float("nan"), "n": 0}
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, diff.size, size=(n_boot, diff.size))
+    boot_means = diff[idx].mean(axis=1)
+    return {
+        "mean": float(diff.mean()),
+        "ci_lo": float(np.quantile(boot_means, alpha / 2.0)),
+        "ci_hi": float(np.quantile(boot_means, 1.0 - alpha / 2.0)),
+        "n": int(diff.size),
+    }

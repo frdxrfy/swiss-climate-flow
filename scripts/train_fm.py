@@ -29,7 +29,7 @@ from swiss_climate_flow.utils import get_device, load_config, seed_everything
 
 
 class DailyFieldDataset(Dataset):
-    """Memory-lean daily TabsD dataset supporting both float32 arrays and float16 1 km memmaps."""
+    """Memory-lean daily field dataset supporting TabsD (linear) and RhiresD (log1p)."""
 
     def __init__(
         self,
@@ -39,6 +39,7 @@ class DailyFieldDataset(Dataset):
         valid_mask: np.ndarray,
         temp_mean: float,
         temp_std: float,
+        target_variable: str = "TabsD",
     ) -> None:
         self.fields = fields
         self.doy = doy
@@ -46,6 +47,7 @@ class DailyFieldDataset(Dataset):
         self.valid_mask = valid_mask
         self.temp_mean = float(temp_mean)
         self.temp_std = float(temp_std)
+        self.is_log1p = target_variable.lower() == "rhiresd"
 
     def __len__(self) -> int:
         return len(self.indices)
@@ -53,6 +55,8 @@ class DailyFieldDataset(Dataset):
     def __getitem__(self, idx: int) -> tuple[torch.Tensor, torch.Tensor]:
         day_idx = int(self.indices[idx])
         raw = np.asarray(self.fields[day_idx], dtype=np.float32)
+        if self.is_log1p:
+            raw = np.log1p(np.maximum(raw, 0.0))
         normed = np.where(self.valid_mask, (raw - self.temp_mean) / self.temp_std, 0.0)
         x = torch.from_numpy(normed[None, :, :].astype(np.float32))
         d = torch.tensor(int(self.doy[day_idx]), dtype=torch.long)
@@ -122,10 +126,11 @@ def audit_unconditional_samples(
         .numpy()[:, 0]
     )
 
-    gen_jan_c = gen_jan * ds.temp_std + ds.temp_mean
-    gen_jul_c = gen_jul * ds.temp_std + ds.temp_mean
+    gen_jan_c = ds.from_model_space(gen_jan)
+    gen_jul_c = ds.from_model_space(gen_jul)
 
     vm = ds.valid_mask
+    is_precip = ds.target_variable.lower() == "rhiresd"
     dem = ds.dem_m[vm]
     real_lapse_jan = float(np.polyfit(dem / 1000.0, winter_real.mean(axis=0)[vm], 1)[0])
     gen_lapse_jan = float(np.polyfit(dem / 1000.0, gen_jan_c.mean(axis=0)[vm], 1)[0])
@@ -141,14 +146,17 @@ def audit_unconditional_samples(
     psd_err_s = psd_log_error(summer_real, gen_jul_c, vm)
 
     fig, axes = plt.subplots(2, 3, figsize=(15, 8.5), constrained_layout=True)
+    cmap_var = "YlGnBu" if is_precip else "RdBu_r"
+    w_lo, w_hi = (0.0, 25.0) if is_precip else (-18.0, 12.0)
+    s_lo, s_hi = (0.0, 30.0) if is_precip else (0.0, 30.0)
     panels = [
-        (axes[0, 0], winter_real[10], -18, 12, f"Real Winter ({ds.resolution_km} km)"),
-        (axes[0, 1], gen_jan_c[0], -18, 12, f"FM Uncond Jan ({ds.resolution_km} km)"),
-        (axes[1, 0], summer_real[15], 0, 30, f"Real Summer ({ds.resolution_km} km)"),
-        (axes[1, 1], gen_jul_c[0], 0, 30, f"FM Uncond Jul ({ds.resolution_km} km)"),
+        (axes[0, 0], winter_real[10], w_lo, w_hi, f"Real Winter ({ds.resolution_km} km)"),
+        (axes[0, 1], gen_jan_c[0], w_lo, w_hi, f"FM Uncond Jan ({ds.resolution_km} km)"),
+        (axes[1, 0], summer_real[15], s_lo, s_hi, f"Real Summer ({ds.resolution_km} km)"),
+        (axes[1, 1], gen_jul_c[0], s_lo, s_hi, f"FM Uncond Jul ({ds.resolution_km} km)"),
     ]
     for ax, arr, lo, hi, title in panels:
-        im = ax.imshow(np.where(vm, arr, np.nan), cmap="RdBu_r", vmin=lo, vmax=hi)
+        im = ax.imshow(np.where(vm, arr, np.nan), cmap=cmap_var, vmin=lo, vmax=hi)
         ax.set_title(title)
         ax.set_xticks([])
         ax.set_yticks([])
@@ -217,12 +225,13 @@ def main() -> None:
     device = get_device()
 
     res_km = int(cfg["data"]["resolution_km"])
+    target_var = str(cfg["experiment"].get("target_variable", "TabsD"))
     run_name = cfg["experiment"]["name"]
     if args.ablation != "none":
         run_name = f"{run_name}_{args.ablation}"
         cfg["experiment"]["name"] = run_name
 
-    ds = ClimateDataset.load(args.data_dir, resolution_km=res_km)
+    ds = ClimateDataset.load(args.data_dir, resolution_km=res_km, target=target_var)
     terrain, terrain_names = select_terrain_channels(ds.terrain, ds.terrain_names, args.ablation)
     cfg["data"]["terrain_features"] = list(terrain_names)
     cfg["experiment"]["ablation"] = args.ablation
@@ -232,15 +241,15 @@ def main() -> None:
     mcfg["use_calendar_conditioning"] = use_cal
 
     print(
-        f"Training {run_name} ({res_km} km, ablation={args.ablation}, "
+        f"Training {run_name} ({target_var} {res_km} km, ablation={args.ablation}, "
         f"terrain_ch={terrain.shape[0]}, calendar={use_cal}) on {device}"
     )
 
     train_ds = DailyFieldDataset(
-        ds.fields, ds.doy, ds.train_idx, ds.valid_mask, ds.temp_mean, ds.temp_std
+        ds.fields, ds.doy, ds.train_idx, ds.valid_mask, ds.temp_mean, ds.temp_std, target_var
     )
     val_ds = DailyFieldDataset(
-        ds.fields, ds.doy, ds.val_idx, ds.valid_mask, ds.temp_mean, ds.temp_std
+        ds.fields, ds.doy, ds.val_idx, ds.valid_mask, ds.temp_mean, ds.temp_std, target_var
     )
 
     batch_size = args.batch_size or int(cfg["training"]["batch_size"])

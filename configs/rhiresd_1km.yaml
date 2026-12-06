@@ -1,0 +1,56 @@
+# Full 1 km daily precipitation configuration (MeteoSwiss RhiresD, log1p-transformed OT-CFM)
+experiment:
+  name: rhiresd_1km_main
+  seed: 42
+  target_variable: RhiresD
+
+data:
+  resolution_km: 1
+  padded_shape: [256, 384]
+  train_years: [1991, 2018]
+  val_years: [2019, 2021]
+  test_years: [2022, 2024]
+  terrain_features:
+    - elevation
+    - slope
+    - aspect_sin
+    - aspect_cos
+    - norm_x
+    - norm_y
+    - valid_mask
+
+model:
+  type: unet2d_otcfm
+  patch_size: 4
+  base_channels: 64
+  channel_mults: [1, 2, 4]
+  num_res_blocks: 1
+  attention_resolutions: [16]
+  use_calendar_conditioning: true
+  time_conditioned_refine: true
+  dropout: 0.0
+
+training:
+  epochs: 25
+  batch_size: 32
+  lr: 5.0e-4
+  weight_decay: 1.0e-4
+  ema_decay: 0.995
+  grad_clip_norm: 1.0
+  precision: float32
+
+guidance:
+  method: flow_dps
+  num_steps: 40
+  ensemble_size: 12
+  obs_noise_std: 0.05
+  guidance_scale: 3.0
+  max_grad_norm: 25.0
+
+eval:
+  holdout_fractions: [0.2, 0.5, 0.8]
+  num_random_seeds: 3
+  high_altitude_threshold_m: 1500.0
+  regimes:
+    - grid_consistent
+    - real_station
