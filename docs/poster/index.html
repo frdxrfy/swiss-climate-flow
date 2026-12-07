@@ -172,7 +172,7 @@
     border: 1px solid var(--border);
     border-top: 4px solid var(--black);
     border-radius: 2mm;
-    padding: 7.5mm 8.8mm;
+    padding: 6.3mm 8.6mm;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -426,17 +426,18 @@
   }
 
   /* Equations (KaTeX) */
-  .katex { font-size: calc(8.4pt * var(--font-scale)) !important; }
+  .katex { font-size: calc(10.2pt * var(--font-scale)) !important; }
   .eq {
     background: #F7F7F5;
-    border-left: 4.5px solid var(--gold);
+    border-left: 5px solid var(--gold);
     border-radius: 0 1.4mm 1.4mm 0;
-    padding: 3.4mm 2.8mm;
-    margin: 2.5mm 0 3.0mm;
+    padding: 3.2mm 3.5mm;
+    margin: 2.4mm 0 2.8mm;
     text-align: center;
     flex-shrink: 0;
   }
-  .eq .katex { font-size: calc(8.0pt * var(--font-scale)) !important; }
+  .eq .katex { font-size: calc(10.8pt * var(--font-scale)) !important; }
+  .eq .katex-display { margin: 0 !important; }
 
   /* Attribution / repo strip */
   .meta-foot {
@@ -572,7 +573,7 @@ const CARD_REGISTRY = {
           <b>1. Masked OT-CFM Prior (11.3M params).</b> Learn velocity {'$v_\\theta(x_t,t,c)$'} along {'$x_t=(1-t)x_0+tx_1$'} conditioned on 7 terrain maps + cyclical day-of-year, masked to Switzerland {'$M$'}:
         </p>
         <div className="eq">
-          {'$\\mathcal{L}(\\theta) = \\mathbb{E}_{t, x_0, x_1}\\!\\left[ \\frac{\\| M \\odot (v_\\theta(x_t, t, c) - (x_1 - x_0)) \\|_2^2}{\\|M\\|_1} \\right]$'}
+          {'$$\\mathcal{L}(\\theta) = \\mathbb{E}_{t, x_0, x_1}\\!\\left[ \\frac{\\| M \\odot (v_\\theta(x_t, t, c) - (x_1 - x_0)) \\|_2^2}{\\|M\\|_1} \\right]$$'}
         </div>
         <p>
           <b>Architecture:</b> 4×4 <code>PixelUnshuffle</code> U-Net + 16×24 self-attention + full-res time-conditioned FiLM residual head (cuts 1 km Summer PSD error <b>22×</b>: 0.249 → <b>0.011</b>).
@@ -581,7 +582,7 @@ const CARD_REGISTRY = {
           <b>2. Zero-Shot FlowDPS Guidance.</b> Backpropagate {'$\\Pi$'}GDM likelihood through Tweedie estimate {'$\\hat{x}_1=x_t+(1-t)v_\\theta$'} (with daily Ridge lapse-rate shift for real point stations):
         </p>
         <div className="eq">
-          {'$v^{\\text{cond}}_t = v_\\theta - \\gamma\\,\\frac{1-t}{\\max(t,0.1)}\\,\\nabla_{x_t}\\!\\left[\\tfrac{1}{2}(y-\\mathcal{A}\\hat{x}_1)^\\top (r_t^2 \\mathcal{A}\\mathcal{A}^\\top + \\sigma_y^2 I)^{-1}(y-\\mathcal{A}\\hat{x}_1)\\right]$'}
+          {'$$v^{\\text{cond}}_t = v_\\theta - \\gamma\\,\\frac{1-t}{\\max(t,0.1)}\\,\\nabla_{x_t}\\!\\left[\\tfrac{1}{2}\\|y - \\mathcal{A}\\hat{x}_1\\|_{W_t}^2\\right], \\;\\; W_t = (r_t^2 \\mathcal{A}\\mathcal{A}^\\top + \\sigma_y^2 I)^{-1}$$'}
         </div>
       </>
     ),
@@ -654,10 +655,6 @@ const CARD_REGISTRY = {
           <li><b>Vs. supervised Cond-UNet (144-day Test):</b> Zero-shot FlowDPS beats Cond-UNet on real Winter (<b>1.37</b> vs. 1.43 °C), ties on real Alpine &gt;1.5k m (1.70 vs. 1.68 °C), stays <b>2.1× sharper</b> (PSD 0.075 vs. 0.162), and avoids OOD calibration collapse (<b>SSR 0.89–0.94</b> vs. 0.66).</li>
           <li><b>144-day statistical confirmation:</b> Beats KED by <b>−0.30 °C</b> [−0.36, −0.24] on Grid 50% and <b>−0.22 °C</b> [−0.35, −0.08] on Real Alpine; KED stays sharper on real summer days (0.89 vs. 1.06 °C).</li>
         </ul>
-        <div className="meta-foot">
-          <span>MeteoSwiss OGD (TabsD, RhiresD, SwissMetNet) · swisstopo</span>
-          <span>github.com/frdxrfy/swiss-climate-flow</span>
-        </div>
       </>
     ),
   },
@@ -843,6 +840,10 @@ const CARD_REGISTRY = {
           <li><b>Zero-inflated generalization:</b> Identical 11.3M backbone + <code>log1p</code> transform beats OK &amp; KED on heavy rain (<code>CSI &gt;10 mm</code>) across all splits and cuts spectral error <b>2.3×</b> vs. OK (<code>SSR = 1.07–1.20</code>).</li>
           <li><b>Orographic storm fidelity:</b> Captures windward/leeward rain bands on extreme floods (2023-08-27 max 194 mm: <b>11.87</b> vs. KED 14.11 mm) where monotonic elevation drift fails.</li>
         </ul>
+        <div className="meta-foot">
+          <span>MeteoSwiss OGD (TabsD, RhiresD, SwissMetNet) · swisstopo</span>
+          <span>github.com/frdxrfy/swiss-climate-flow</span>
+        </div>
       </>
     ),
   },
