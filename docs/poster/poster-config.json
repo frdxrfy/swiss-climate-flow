@@ -2,7 +2,7 @@
   "columns": [
     {
       "id": "col1",
-      "widthMm": 386,
+      "widthMm": 388,
       "cards": ["motivation", "data", "method", "ablations"]
     },
     {
@@ -12,12 +12,12 @@
     }
   ],
   "cardHeights": {},
-  "fontScale": 2.24,
+  "fontScale": 2.56,
   "logos": [
     {
       "src": "logos/usi-logo.svg",
       "alt": "USI Lugano",
-      "heightMm": 50
+      "heightMm": 52
     }
   ]
 }

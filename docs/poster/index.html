@@ -29,9 +29,9 @@
     --bg: #F3F3F0;
     --card-bg: #FFFFFF;
     --border: #DFDFDA;
-    --gap: 7mm;
-    --pad: 15mm;
-    --font-scale: 2.24;
+    --gap: 8mm;
+    --pad: 14mm;
+    --font-scale: 2.56;
   }
 
   @page { size: 841mm 1189mm; margin: 0; }
@@ -81,8 +81,8 @@
     flex-shrink: 0;
   }
   .header-logos img {
-    height: 50mm;
-    width: 50mm;
+    height: 52mm;
+    width: 52mm;
     object-fit: contain;
     filter: brightness(0) invert(1);
   }
@@ -92,7 +92,7 @@
   }
   .header-kicker {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 16pt;
+    font-size: 16.5pt;
     font-weight: 600;
     letter-spacing: 0.085em;
     text-transform: uppercase;
@@ -100,7 +100,7 @@
     margin-bottom: 3.5mm;
   }
   .header h1 {
-    font-size: 51pt;
+    font-size: 54pt;
     font-weight: 800;
     letter-spacing: -0.028em;
     line-height: 1.05;
@@ -172,7 +172,7 @@
     border: 1px solid var(--border);
     border-top: 4px solid var(--black);
     border-radius: 2mm;
-    padding: 6.5mm 8mm;
+    padding: 7.5mm 8.8mm;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -185,17 +185,17 @@
   .card.gold-top { border-top-color: var(--gold); }
 
   .card h2 {
-    font-size: calc(14.6pt * var(--font-scale));
+    font-size: calc(14.8pt * var(--font-scale));
     font-weight: 800;
     letter-spacing: -0.022em;
     color: var(--black);
-    padding-bottom: 2.4mm;
-    margin-bottom: 3.2mm;
+    padding-bottom: 2.8mm;
+    margin-bottom: 3.8mm;
     border-bottom: 1.8px solid #EAEAE5;
     flex-shrink: 0;
     display: flex;
     align-items: center;
-    gap: 3mm;
+    gap: 3.2mm;
   }
   .card h2 .num {
     font-family: 'JetBrains Mono', monospace;
@@ -209,21 +209,21 @@
 
   .card p {
     font-size: calc(10.6pt * var(--font-scale));
-    line-height: 1.38;
+    line-height: 1.40;
     color: var(--ink);
-    margin-bottom: 2.5mm;
+    margin-bottom: 3.0mm;
   }
   .card p:last-child { margin-bottom: 0; }
 
   .card ul, .card ol {
     padding-left: 6.5mm;
-    margin-bottom: 2.5mm;
+    margin-bottom: 2.8mm;
     flex-shrink: 0;
   }
   .card li {
     font-size: calc(10.3pt * var(--font-scale));
-    line-height: 1.36;
-    margin-bottom: 2.2mm;
+    line-height: 1.38;
+    margin-bottom: 2.8mm;
     color: var(--ink);
   }
   .card li:last-child { margin-bottom: 0; }
@@ -411,7 +411,7 @@
   }
   thead th.num, tbody td.num { text-align: right; font-variant-numeric: tabular-nums; }
   tbody td {
-    padding: 1.75mm 2.2mm;
+    padding: 2.1mm 2.2mm;
     border-bottom: 1px solid #EAEAE5;
     color: var(--ink);
   }
@@ -426,17 +426,17 @@
   }
 
   /* Equations (KaTeX) */
-  .katex { font-size: calc(9.2pt * var(--font-scale)) !important; }
+  .katex { font-size: calc(8.4pt * var(--font-scale)) !important; }
   .eq {
     background: #F7F7F5;
     border-left: 4.5px solid var(--gold);
     border-radius: 0 1.4mm 1.4mm 0;
-    padding: 3.0mm 3.0mm;
-    margin: 2.2mm 0 2.8mm;
+    padding: 3.4mm 2.8mm;
+    margin: 2.5mm 0 3.0mm;
     text-align: center;
     flex-shrink: 0;
   }
-  .eq .katex { font-size: calc(8.9pt * var(--font-scale)) !important; }
+  .eq .katex { font-size: calc(8.0pt * var(--font-scale)) !important; }
 
   /* Attribution / repo strip */
   .meta-foot {
@@ -444,10 +444,11 @@
     padding-top: 2.5mm;
     border-top: 1.5px solid #EAEAE5;
     font-family: 'JetBrains Mono', monospace;
-    font-size: calc(8.0pt * var(--font-scale));
+    font-size: calc(6.8pt * var(--font-scale));
     color: var(--ink-muted);
     display: flex;
     justify-content: space-between;
+    white-space: nowrap;
     flex-shrink: 0;
   }
 
@@ -838,8 +839,9 @@ const CARD_REGISTRY = {
             <b>Figure 4 (Alpine Storm 2023-11-14, 50% Hidden):</b> Linear KED hallucinates rainfall on peaks (11.95 mm; OK 8.69 mm), while <code>log1p</code> FM-FlowDPS (<b>5.49 mm, −54%</b>) recovers the Prealpine rain band and Ticino rain shadow.
           </div>
         </div>
-        <ul style={{ marginTop: '2mm' }}>
-          <li><b>Zero-inflated generalization:</b> Same 11.3M architecture + <code>log1p</code> transform beats OK &amp; KED on heavy rain (<code>CSI &gt;10 mm</code>) across all splits and cuts spectral error <b>2.3×</b> vs. OK (<code>SSR = 1.07–1.20</code>).</li>
+        <ul style={{ marginTop: '2.5mm' }}>
+          <li><b>Zero-inflated generalization:</b> Identical 11.3M backbone + <code>log1p</code> transform beats OK &amp; KED on heavy rain (<code>CSI &gt;10 mm</code>) across all splits and cuts spectral error <b>2.3×</b> vs. OK (<code>SSR = 1.07–1.20</code>).</li>
+          <li><b>Orographic storm fidelity:</b> Captures windward/leeward rain bands on extreme floods (2023-08-27 max 194 mm: <b>11.87</b> vs. KED 14.11 mm) where monotonic elevation drift fails.</li>
         </ul>
       </>
     ),
@@ -848,14 +850,14 @@ const CARD_REGISTRY = {
 
 const DEFAULT_LAYOUT = {
   columns: [
-    { id: 'col1', widthMm: 386, cards: ['motivation', 'data', 'method', 'ablations'] },
+    { id: 'col1', widthMm: 388, cards: ['motivation', 'data', 'method', 'ablations'] },
     { id: 'col2', widthMm: null, cards: ['visual', 'results', 'precip'] },
   ],
 };
 const DEFAULT_CARD_HEIGHTS = {};
-const DEFAULT_FONT_SCALE = 2.24;
+const DEFAULT_FONT_SCALE = 2.56;
 const DEFAULT_LOGOS = [
-  { src: 'logos/usi-logo.svg', alt: 'USI Lugano', heightMm: 50 },
+  { src: 'logos/usi-logo.svg', alt: 'USI Lugano', heightMm: 52 },
 ];
 
 /* ================================================================
@@ -864,7 +866,7 @@ const DEFAULT_LOGOS = [
 function cloneLayout(layout) {
   return { columns: layout.columns.map(c => ({ id: c.id, widthMm: c.widthMm, cards: [...c.cards] })) };
 }
-const LS_KEY = 'usiSwissClimatePosterConfigV6';
+const LS_KEY = 'usiSwissClimatePosterConfigV8';
 function getFullConfig(layout, cardHeights, fontScale, logos) {
   return { columns: layout.columns, cardHeights, fontScale, logos };
 }
