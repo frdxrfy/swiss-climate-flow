@@ -2,8 +2,8 @@
   "columns": [
     {
       "id": "col1",
-      "widthMm": 388,
-      "cards": ["motivation", "data", "method", "ablations"]
+      "widthMm": 402,
+      "cards": ["problem_data", "method", "ablations"]
     },
     {
       "id": "col2",
@@ -11,8 +11,13 @@
       "cards": ["visual", "results", "precip"]
     }
   ],
-  "cardHeights": {},
-  "fontScale": 2.56,
+  "cardHeights": {
+    "problem_data": 378,
+    "method": 348,
+    "visual": 298,
+    "results": 416
+  },
+  "fontScale": 2.8,
   "logos": [
     {
       "src": "logos/usi-logo.svg",

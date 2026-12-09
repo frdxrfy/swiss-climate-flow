@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Swiss Climate Field Reconstruction via Flow Matching — USI Lugano Poster</title>
+<title>Swiss Climate Field Reconstruction via Flow Matching | USI Lugano Poster (v2 STE100)</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
@@ -13,25 +13,22 @@
 <script crossorigin src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 <style>
   /* ============================================================
-     USI LUGANO SWISS GRAPHIC DESIGN PALETTE (Bruno Monguzzi)
-     Core: Black #111111, White #FFFFFF, Archival Gray #F3F3F0
-     Faculty of Informatics Official Color: #FFCC52 (Pantone 121U)
+     USI LUGANO SWISS GRAPHIC DESIGN PALETTE (v2: STE100 Data-First)
+     Homogeneous 50/50 2-column x 3-row layout, bigger A0 typography
      ============================================================ */
   :root {
     --black: #111111;
     --ink: #1C1C1A;
     --ink-muted: #52524E;
     --gold: #FFCC52;
-    --gold-deep: #B57F00;
     --gold-tint: #FFF9E6;
     --slate: #2C4A6E;
-    --crimson: #A63A3A;
     --bg: #F3F3F0;
     --card-bg: #FFFFFF;
     --border: #DFDFDA;
     --gap: 8mm;
     --pad: 14mm;
-    --font-scale: 2.56;
+    --font-scale: 2.82;
   }
 
   @page { size: 841mm 1189mm; margin: 0; }
@@ -75,24 +72,17 @@
     align-items: center;
     gap: 13mm;
   }
-  .header-logos {
-    display: flex;
-    align-items: center;
-    flex-shrink: 0;
-  }
+  .header-logos { display: flex; align-items: center; flex-shrink: 0; }
   .header-logos img {
     height: 52mm;
     width: 52mm;
     object-fit: contain;
     filter: brightness(0) invert(1);
   }
-  .header-left {
-    flex: 1;
-    min-width: 0;
-  }
+  .header-left { flex: 1; min-width: 0; }
   .header-kicker {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 16.5pt;
+    font-size: 17pt;
     font-weight: 600;
     letter-spacing: 0.085em;
     text-transform: uppercase;
@@ -100,25 +90,22 @@
     margin-bottom: 3.5mm;
   }
   .header h1 {
-    font-size: 54pt;
+    font-size: 56pt;
     font-weight: 800;
     letter-spacing: -0.028em;
-    line-height: 1.05;
+    line-height: 1.04;
     color: #FFFFFF;
     margin-bottom: 4.5mm;
   }
   .header .authors {
-    font-size: 24.5pt;
+    font-size: 26pt;
     font-weight: 600;
     color: #F4F4F0;
     letter-spacing: -0.01em;
   }
-  .header .authors span.sep {
-    color: var(--gold);
-    margin: 0 4mm;
-  }
+  .header .authors span.sep { color: var(--gold); margin: 0 4mm; }
   .header .aff {
-    font-size: 18pt;
+    font-size: 19pt;
     color: #C2C2BC;
     margin-top: 2mm;
     font-weight: 400;
@@ -130,12 +117,10 @@
     gap: 2.5mm;
     flex-shrink: 0;
   }
-  .header-right .qr {
-    text-align: center;
-  }
+  .header-right .qr { text-align: center; }
   .header-right .qr img {
-    width: 38mm;
-    height: 38mm;
+    width: 39mm;
+    height: 39mm;
     border-radius: 2mm;
     background: #FFFFFF;
     padding: 2mm;
@@ -143,17 +128,17 @@
   }
   .header-right .ql {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 12pt;
+    font-size: 12.5pt;
     color: var(--gold);
     font-weight: 600;
     margin-top: 2mm;
   }
 
-  /* === 2-COLUMN VERTICAL POSTER BODY === */
+  /* === HOMOGENEOUS 50/50 2-COLUMN BODY === */
   .poster {
     display: flex;
     gap: var(--gap);
-    padding: 9mm var(--pad) 11mm;
+    padding: 9mm var(--pad) 10mm;
     min-height: 0;
     flex: 1;
     overflow: hidden;
@@ -166,13 +151,13 @@
     overflow: hidden;
   }
 
-  /* === DISCIPLINED SWISS ACADEMIC CARD === */
+  /* === HOMOGENEOUS SWISS CARD === */
   .card {
     background: var(--card-bg);
     border: 1px solid var(--border);
-    border-top: 4px solid var(--black);
+    border-top: 4.5px solid var(--black);
     border-radius: 2mm;
-    padding: 6.3mm 8.6mm;
+    padding: 7.2mm 8.8mm;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -182,16 +167,16 @@
     transition: outline .15s;
   }
   .card.grow { flex: 1 1 0; }
-  .card.gold-top { border-top-color: var(--gold); }
+  .card.gold-top { border-top-color: var(--black); }
 
   .card h2 {
-    font-size: calc(14.8pt * var(--font-scale));
+    font-size: calc(14.5pt * var(--font-scale));
     font-weight: 800;
     letter-spacing: -0.022em;
     color: var(--black);
     padding-bottom: 2.8mm;
     margin-bottom: 3.8mm;
-    border-bottom: 1.8px solid #EAEAE5;
+    border-bottom: 2px solid #EAEAE5;
     flex-shrink: 0;
     display: flex;
     align-items: center;
@@ -199,73 +184,70 @@
   }
   .card h2 .num {
     font-family: 'JetBrains Mono', monospace;
-    font-size: calc(11pt * var(--font-scale));
+    font-size: calc(10.8pt * var(--font-scale));
     font-weight: 700;
     background: var(--black);
     color: var(--gold);
-    padding: 0.8mm 2.8mm;
+    padding: 0.9mm 3mm;
     border-radius: 1.2mm;
   }
 
   .card p {
-    font-size: calc(10.6pt * var(--font-scale));
-    line-height: 1.40;
+    font-size: calc(10.4pt * var(--font-scale));
+    line-height: 1.36;
     color: var(--ink);
-    margin-bottom: 3.0mm;
+    margin-bottom: 3mm;
   }
   .card p:last-child { margin-bottom: 0; }
 
-  .card ul, .card ol {
-    padding-left: 6.5mm;
-    margin-bottom: 2.8mm;
+  .card ul {
+    padding-left: 7mm;
+    margin-bottom: 2.5mm;
     flex-shrink: 0;
   }
   .card li {
-    font-size: calc(10.3pt * var(--font-scale));
-    line-height: 1.38;
+    font-size: calc(10.2pt * var(--font-scale));
+    line-height: 1.35;
     margin-bottom: 2.8mm;
     color: var(--ink);
   }
   .card li:last-child { margin-bottom: 0; }
   .card li b, .card p b { color: var(--black); font-weight: 700; }
 
-  /* Subtle Notion/Swiss Callout */
+  /* Callout */
   .hl {
     background: var(--gold-tint);
-    border-left: 4.5px solid var(--gold);
-    padding: 3.5mm 4.8mm;
+    border-left: 5px solid var(--gold);
+    padding: 3.5mm 5mm;
     border-radius: 0 1.5mm 1.5mm 0;
-    margin-bottom: 3.2mm;
+    margin-bottom: 3.5mm;
     flex-shrink: 0;
   }
   .hl p {
-    font-size: calc(10.7pt * var(--font-scale));
-    line-height: 1.36;
-    font-weight: 500;
+    font-size: calc(10.6pt * var(--font-scale));
+    line-height: 1.34;
+    font-weight: 600;
     margin: 0;
   }
 
-  /* Compact 4-step pipeline strip inside Method */
+  /* 4-step pipeline strip */
   .pipe {
     display: grid;
     grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
     align-items: center;
-    gap: 1.6mm;
-    margin-bottom: 3.5mm;
+    gap: 1.8mm;
+    margin-bottom: 4mm;
     flex-shrink: 0;
   }
   .pipe-box {
     background: #F7F7F5;
-    border: 1.2px solid #D8D8D2;
-    border-top: 3px solid var(--black);
-    border-radius: 1.4mm;
-    padding: 2.2mm 2.4mm;
+    border: 1.4px solid #D8D8D2;
+    border-top: 3.5px solid var(--black);
+    border-radius: 1.5mm;
+    padding: 2.6mm 2.4mm;
     text-align: center;
   }
-  .pipe-box.accent {
-    background: var(--gold-tint);
-    border-top-color: var(--gold);
-  }
+  .pipe-box.accent { background: var(--gold-tint); border-top-color: var(--gold); }
   .pipe-title {
     font-size: calc(8.4pt * var(--font-scale));
     font-weight: 800;
@@ -275,7 +257,7 @@
   .pipe-sub {
     font-size: calc(7.4pt * var(--font-scale));
     color: var(--ink-muted);
-    margin-top: 0.8mm;
+    margin-top: 1mm;
     line-height: 1.15;
   }
   .pipe-arr {
@@ -284,168 +266,129 @@
     color: var(--black);
   }
 
-  /* Key metric strip inside results */
+  /* Homogeneous KPI strips */
   .stat-row {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 3.8mm;
-    margin-bottom: 3.2mm;
+    gap: 4mm;
+    margin-bottom: 3.5mm;
     flex-shrink: 0;
   }
   .stat-box {
     background: #F7F7F5;
     border: 1px solid var(--border);
-    border-left: 4px solid var(--black);
+    border-left: 4.5px solid var(--black);
     border-radius: 1.5mm;
-    padding: 2.8mm 3.8mm;
+    padding: 3mm 4mm;
   }
-  .stat-box.accent {
-    background: var(--gold-tint);
-    border-left-color: var(--gold);
-  }
+  .stat-box.accent { background: var(--gold-tint); border-left-color: var(--gold); }
   .stat-val {
-    font-size: calc(16.8pt * var(--font-scale));
+    font-size: calc(16.6pt * var(--font-scale));
     font-weight: 800;
     color: var(--black);
-    letter-spacing: -0.022em;
-    line-height: 1.08;
+    letter-spacing: -0.024em;
+    line-height: 1.06;
   }
   .stat-lbl {
-    font-size: calc(8.2pt * var(--font-scale));
+    font-size: calc(7.8pt * var(--font-scale));
     color: var(--ink-muted);
     margin-top: 1.2mm;
-    line-height: 1.24;
+    line-height: 1.22;
   }
 
-  /* Figures — tight natural aspect ratio, zero vertical dead space */
+  /* Data-first figures */
   .fig {
-    flex: 0 0 auto;
+    flex: 1 1 0;
     display: flex;
     flex-direction: column;
     min-height: 0;
-    margin: 2.2mm 0 0;
+    margin: 2.5mm 0 0;
   }
-  .fig.fill { flex: 1 1 0; }
   .fig-wrap {
+    flex: 1 1 0;
     display: flex;
     align-items: center;
     justify-content: center;
     min-height: 0;
     overflow: hidden;
   }
-  .fig.fill .fig-wrap { flex: 1; }
   .fig-wrap img {
     width: 100%;
-    height: auto;
-    max-height: 100%;
+    height: 100%;
     object-fit: contain;
     display: block;
   }
   .fig .cap {
     font-size: calc(8.4pt * var(--font-scale));
     color: var(--ink-muted);
-    margin-top: 1.8mm;
+    margin-top: 2mm;
     line-height: 1.28;
     flex-shrink: 0;
   }
   .fig .cap b { color: var(--black); }
 
-  /* Reserved placeholder card for upcoming Precipitation (RhiresD) analysis */
-  .placeholder-slot {
-    flex: 1;
-    border: 2px dashed #C6C6BE;
-    background: #FAFAF7;
-    border-radius: 1.8mm;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 6mm 10mm;
-    gap: 2.5mm;
-    min-height: 36mm;
-  }
-  .placeholder-badge {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: calc(8.4pt * var(--font-scale));
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    background: var(--gold-tint);
-    color: var(--black);
-    border: 1.5px solid var(--gold);
-    padding: 1mm 3.5mm;
-    border-radius: 1.2mm;
-  }
-  .placeholder-title {
-    font-size: calc(11.5pt * var(--font-scale));
-    font-weight: 700;
-    color: var(--black);
-  }
-  .placeholder-sub {
-    font-size: calc(9.2pt * var(--font-scale));
-    color: var(--ink-muted);
-    max-width: 88%;
-    line-height: 1.32;
-  }
-
   /* Academic Booktabs Tables */
   table {
     width: 100%;
     border-collapse: collapse;
-    font-size: calc(9.0pt * var(--font-scale));
-    margin: 1.5mm 0 2.5mm;
+    font-size: calc(8.6pt * var(--font-scale));
+    margin: 1.5mm 0 3mm;
     flex-shrink: 0;
   }
-  thead tr {
-    border-top: 2.2px solid var(--black);
-    border-bottom: 1.5px solid var(--black);
-  }
+  thead tr { border-top: 2.4px solid var(--black); border-bottom: 1.6px solid var(--black); }
   thead th {
     background: #F7F7F5;
     color: var(--black);
-    padding: 2.0mm 2.2mm;
+    padding: 2.2mm 2.2mm;
     text-align: left;
     font-weight: 700;
-    font-size: calc(8.5pt * var(--font-scale));
+    font-size: calc(8.1pt * var(--font-scale));
   }
   thead th.num, tbody td.num { text-align: right; font-variant-numeric: tabular-nums; }
   tbody td {
-    padding: 2.1mm 2.2mm;
+    padding: 2.0mm 2.2mm;
     border-bottom: 1px solid #EAEAE5;
     color: var(--ink);
   }
-  tbody tr:last-child td { border-bottom: 2.2px solid var(--black); }
+  tbody tr:last-child td { border-bottom: 2.4px solid var(--black); }
   tbody tr.highlight-row { background: var(--gold-tint); }
   .best { font-weight: 800; color: var(--black); }
   .delta {
     font-family: 'JetBrains Mono', monospace;
-    font-size: calc(7.8pt * var(--font-scale));
+    font-size: calc(7.4pt * var(--font-scale));
     color: var(--slate);
     font-weight: 700;
   }
 
-  /* Equations (KaTeX) */
-  .katex { font-size: calc(10.2pt * var(--font-scale)) !important; }
+  /* Large KaTeX Display Equations */
+  .katex { font-size: calc(9.8pt * var(--font-scale)) !important; }
   .eq {
     background: #F7F7F5;
-    border-left: 5px solid var(--gold);
-    border-radius: 0 1.4mm 1.4mm 0;
-    padding: 3.2mm 3.5mm;
-    margin: 2.4mm 0 2.8mm;
+    border-left: 5.5px solid var(--gold);
+    border-radius: 0 1.5mm 1.5mm 0;
+    padding: 3.4mm 3.5mm;
+    margin: 2.2mm 0 2.0mm;
     text-align: center;
     flex-shrink: 0;
   }
-  .eq .katex { font-size: calc(10.8pt * var(--font-scale)) !important; }
+  .eq .katex { font-size: calc(10.5pt * var(--font-scale)) !important; }
   .eq .katex-display { margin: 0 !important; }
+  .eq-key {
+    font-size: calc(8.4pt * var(--font-scale));
+    line-height: 1.32;
+    color: var(--ink-muted);
+    margin-bottom: 2.8mm;
+    flex-shrink: 0;
+  }
+  .eq-key .katex { font-size: calc(8.4pt * var(--font-scale)) !important; color: var(--black); }
 
-  /* Attribution / repo strip */
+  /* Attribution strip */
   .meta-foot {
     margin-top: auto;
     padding-top: 2.5mm;
     border-top: 1.5px solid #EAEAE5;
     font-family: 'JetBrains Mono', monospace;
-    font-size: calc(6.8pt * var(--font-scale));
+    font-size: calc(6.5pt * var(--font-scale));
     color: var(--ink-muted);
     display: flex;
     justify-content: space-between;
@@ -487,34 +430,16 @@ const POSTER_W_MM = 841;
 const POSTER_H_MM = 1189;
 
 const CARD_REGISTRY = {
-  motivation: {
+  problem_data: {
     num: '01',
-    title: 'Motivation',
+    title: 'Problem & Swiss 1 km Data',
     goldTop: true,
     grow: false,
     body: (
       <>
         <div className="hl">
-          <p>
-            <b>Question:</b> Can one terrain-conditioned Flow Matching prior, guided zero-shot at inference, beat operational Kriging on 1 km Swiss daily temperature?
-          </p>
+          <p>Can one terrain-conditioned Flow Matching prior reconstruct 1 km Swiss temperature from sparse stations better than Kriging?</p>
         </div>
-        <ul>
-          <li><b>Kriging limits:</b> Ordinary Kriging ignores terrain; KED assumes a single linear lapse rate that fails during winter valley inversions and Foehn events.</li>
-          <li><b>Zero-shot prior:</b> One generative model handles arbitrary missing-station layouts at test time without retraining.</li>
-          <li><b>Probabilistic output:</b> Ensemble sampling yields sharp 1 km fields and calibrated local uncertainty across unobserved Alpine valleys.</li>
-        </ul>
-      </>
-    ),
-  },
-
-  data: {
-    num: '02',
-    title: 'Swiss Open Data & Protocol',
-    goldTop: false,
-    grow: false,
-    body: (
-      <>
         <div className="stat-row">
           <div className="stat-box">
             <div className="stat-val">12,419</div>
@@ -522,27 +447,27 @@ const CARD_REGISTRY = {
           </div>
           <div className="stat-box">
             <div className="stat-val">46,718</div>
-            <div className="stat-lbl"><b>1 km Swiss Pixels</b><br />LV95 padded to 256 × 384</div>
+            <div className="stat-lbl"><b>1 km Swiss Pixels</b><br />LV95 grid (256 × 384)</div>
           </div>
           <div className="stat-box accent">
             <div className="stat-val">148</div>
-            <div className="stat-lbl"><b>SwissMetNet Stations</b><br />203–3,571 m (37 &gt;1,500 m)</div>
+            <div className="stat-lbl"><b>SwissMetNet Stations</b><br />203–3,571 m (37 &gt;1.5k)</div>
           </div>
         </div>
         <ul>
-          <li><b>Targets &amp; terrain:</b> MeteoSwiss <code>TabsD</code> (1 km daily temp.) + 7 static <code>swissALTIRegio</code> channels (DEM, slope, aspect, coords, mask).</li>
-          <li><b>Strict temporal split &amp; 5 hold-outs:</b> Untouched 2022–2024 test set evaluated on grid-consistent &amp; real station CSVs (random 20/50/80%, Valais block, Alpine &gt;1,500 m).</li>
+          <li><b>Kriging limit:</b> OK ignores elevation. KED uses one linear lapse rate that fails during winter cold pools.</li>
+          <li><b>Strict split:</b> We train on 1991–2018 (TabsD + 7 swisstopo terrain maps) and test on 2022–2024 across 5 station hold-outs.</li>
         </ul>
         <div className="fig">
           <div className="fig-wrap"><img src="poster_fig1_domain.png" alt="1 km Swiss Topography and Stations" /></div>
-          <div className="cap"><b>Figure 1:</b> (a) 1 km Swiss DEM, 148 stations, and Valais block. (b) Moving 2 km → 1 km cuts mean station-to-cell elevation offset from 166 m to 105 m.</div>
+          <div className="cap"><b>Figure 1:</b> (a) 1 km Swiss elevation, 148 stations, and Valais block. (b) Scaling from 2 km to 1 km reduces mean elevation offset from 166 m to 105 m.</div>
         </div>
       </>
     ),
   },
 
   method: {
-    num: '03',
+    num: '02',
     title: 'Method: OT-CFM Prior & FlowDPS',
     goldTop: false,
     grow: false,
@@ -556,12 +481,12 @@ const CARD_REGISTRY = {
           <div className="pipe-arr">→</div>
           <div className="pipe-box">
             <div className="pipe-title">2. OT-CFM v<sub>θ</sub></div>
-            <div className="pipe-sub">Patch4 + FiLM</div>
+            <div className="pipe-sub">11.3M Patch4</div>
           </div>
           <div className="pipe-arr">→</div>
           <div className="pipe-box accent">
             <div className="pipe-title">3. FlowDPS</div>
-            <div className="pipe-sub">ΠGDM Guidance</div>
+            <div className="pipe-sub">ΠGDM Step</div>
           </div>
           <div className="pipe-arr">→</div>
           <div className="pipe-box">
@@ -569,28 +494,27 @@ const CARD_REGISTRY = {
             <div className="pipe-sub">1 km Mean ± Std</div>
           </div>
         </div>
-        <p>
-          <b>1. Masked OT-CFM Prior (11.3M params).</b> Learn velocity {'$v_\\theta(x_t,t,c)$'} along {'$x_t=(1-t)x_0+tx_1$'} conditioned on 7 terrain maps + cyclical day-of-year, masked to Switzerland {'$M$'}:
-        </p>
+        <p><b>1. Masked OT-CFM Prior.</b> An 11.3M Patch4 U-Net with a full-resolution FiLM head learns the velocity field inside Switzerland (cutting 1 km summer PSD error <b>22×</b>: 0.249 to <b>0.011</b>):</p>
         <div className="eq">
           {'$$\\mathcal{L}(\\theta) = \\mathbb{E}_{t, x_0, x_1}\\!\\left[ \\frac{\\| M \\odot (v_\\theta(x_t, t, c) - (x_1 - x_0)) \\|_2^2}{\\|M\\|_1} \\right]$$'}
         </div>
-        <p>
-          <b>Architecture:</b> 4×4 <code>PixelUnshuffle</code> U-Net + 16×24 self-attention + full-res time-conditioned FiLM residual head (cuts 1 km Summer PSD error <b>22×</b>: 0.249 → <b>0.011</b>).
-        </p>
-        <p>
-          <b>2. Zero-Shot FlowDPS Guidance.</b> Backpropagate {'$\\Pi$'}GDM likelihood through Tweedie estimate {'$\\hat{x}_1=x_t+(1-t)v_\\theta$'} (with daily Ridge lapse-rate shift for real point stations):
-        </p>
+        <div className="eq-key">
+          <b>Terms:</b> {'$x_0 \\sim \\mathcal{N}(0,I)$'} is noise, {'$x_1$'} is the 1 km field, {'$x_t = (1-t)x_0 + t x_1$'} is the straight path at time {'$t \\in [0,1]$'}, {'$c$'} holds 7 terrain maps and day-of-year, and {'$M$'} masks Switzerland.
+        </div>
+        <p><b>2. Zero-Shot FlowDPS.</b> At test time, FlowDPS steers velocity toward sparse station values for any layout (with a daily Ridge lapse shift for real stations):</p>
         <div className="eq">
-          {'$$v^{\\text{cond}}_t = v_\\theta - \\gamma\\,\\frac{1-t}{\\max(t,0.1)}\\,\\nabla_{x_t}\\!\\left[\\tfrac{1}{2}\\|y - \\mathcal{A}\\hat{x}_1\\|_{W_t}^2\\right], \\;\\; W_t = (r_t^2 \\mathcal{A}\\mathcal{A}^\\top + \\sigma_y^2 I)^{-1}$$'}
+          {'$$v^{\\text{cond}}_t = v_\\theta - \\gamma\\,\\frac{1-t}{\\max(t,0.1)}\\,\\nabla_{x_t}\\!\\left[\\tfrac{1}{2}\\|y - \\mathcal{A}\\hat{x}_1\\|_{W_t}^2\\right], \\; W_t = (r_t^2 \\mathcal{A}\\mathcal{A}^\\top + \\sigma_y^2 I)^{-1}$$'}
+        </div>
+        <div className="eq-key" style={{ marginBottom: 0 }}>
+          <b>Terms:</b> {'$\\mathcal{A}$'} samples station points from the grid, {'$y$'} holds observed temperatures, {'$\\hat{x}_1 = x_t + (1-t)v_\\theta$'} is the one-step clean estimate, {'$r_t^2$'} is path variance, {'$\\sigma_y$'} is observation noise, and {'$\\gamma$'} scales guidance.
         </div>
       </>
     ),
   },
 
   ablations: {
-    num: '04',
-    title: 'Conditioning Ablations & Calibration',
+    num: '03',
+    title: 'Ablations & Deep Baseline (144-Day Test)',
     goldTop: false,
     grow: true,
     body: (
@@ -607,7 +531,7 @@ const CARD_REGISTRY = {
           </thead>
           <tbody>
             <tr>
-              <td>KED Baseline (Linear Drift)</td>
+              <td>KED Baseline</td>
               <td className="num">1.03 °C</td>
               <td className="num">1.25 °C</td>
               <td className="num">1.55 °C</td>
@@ -636,40 +560,40 @@ const CARD_REGISTRY = {
             </tr>
           </tbody>
         </table>
-        <div className="stat-row" style={{ marginTop: '3mm', marginBottom: '3.5mm' }}>
+        <div className="stat-row" style={{ marginTop: '2.5mm' }}>
           <div className="stat-box accent">
             <div className="stat-val">0.96</div>
-            <div className="stat-lbl"><b>Spread-Skill Ratio</b><br />Ideal calibration = 1.00</div>
+            <div className="stat-lbl"><b>Spread-Skill Ratio</b><br />Ideal = 1.00</div>
           </div>
           <div className="stat-box">
-            <div className="stat-val">0.011</div>
-            <div className="stat-lbl"><b>Summer PSD Error</b><br />22× better w/ FiLM head</div>
+            <div className="stat-val">2.1×</div>
+            <div className="stat-lbl"><b>Sharper vs Cond-UNet</b><br />PSD 0.075 vs 0.162</div>
           </div>
           <div className="stat-box">
-            <div className="stat-val">11.3M</div>
-            <div className="stat-lbl"><b>1 km U-Net Params</b><br />~2 min/epoch (M4 Pro)</div>
+            <div className="stat-val">−0.30 °C</div>
+            <div className="stat-lbl"><b>144-Day Gain vs KED</b><br />95% CI [−0.36, −0.24]</div>
           </div>
         </div>
         <ul>
-          <li><b>Extrapolation requires both cues:</b> Dropping terrain (+44%) or calendar (+95%) breaks unseen Alpine peaks.</li>
-          <li><b>Vs. supervised Cond-UNet (144-day Test):</b> Zero-shot FlowDPS beats Cond-UNet on real Winter (<b>1.37</b> vs. 1.43 °C), ties on real Alpine &gt;1.5k m (1.70 vs. 1.68 °C), stays <b>2.1× sharper</b> (PSD 0.075 vs. 0.162), and avoids OOD calibration collapse (<b>SSR 0.89–0.94</b> vs. 0.66).</li>
-          <li><b>144-day statistical confirmation:</b> Beats KED by <b>−0.30 °C</b> [−0.36, −0.24] on Grid 50% and <b>−0.22 °C</b> [−0.35, −0.08] on Real Alpine; KED stays sharper on real summer days (0.89 vs. 1.06 °C).</li>
+          <li><b>Both cues matter:</b> Dropping terrain (+44%) or calendar (+95%) degrades unseen Alpine peaks.</li>
+          <li><b>Vs. supervised 11.3M Cond-UNet:</b> FlowDPS wins real winter (<b>1.37</b> vs 1.43 °C) and ties real Alpine peaks (1.70 vs 1.68 °C).</li>
+          <li><b>Calibration &amp; limit:</b> FlowDPS stays calibrated on Alpine peaks (<b>SSR 0.89–0.94</b> vs Cond-UNet 0.66). KED remains sharper on linear summer days (0.89 vs 1.06 °C).</li>
         </ul>
       </>
     ),
   },
 
   visual: {
-    num: '05',
-    title: 'Visual Reconstruction & Uncertainty (1 km Test)',
+    num: '04',
+    title: '1 km Winter Reconstruction & Uncertainty',
     goldTop: true,
     grow: false,
     body: (
       <>
-        <div className="fig">
+        <div className="fig" style={{ marginTop: 0 }}>
           <div className="fig-wrap"><img src="poster_fig2_winter_6panel.png" alt="1 km Winter Reconstruction" /></div>
           <div className="cap">
-            <b>Figure 2 (Winter Test 2022-12-15, 50% Hidden):</b> FM-FlowDPS (c, <b>0.87 °C, −33%</b>) resolves Alpine cold-pool inversions missed by KED (b, 1.29 °C; d), with calibrated ensemble std (f, K=12) peaking in unobserved valleys.
+            <b>Figure 2 (2022-12-15, 50% hidden):</b> FlowDPS (c, <b>0.87 °C, −33%</b>) captures Alpine cold pools that KED (b, 1.29 °C) misses. Ensemble spread (f, K=12) peaks in unobserved valleys.
           </div>
         </div>
       </>
@@ -677,8 +601,8 @@ const CARD_REGISTRY = {
   },
 
   results: {
-    num: '06',
-    title: 'Quantitative Results — Untouched 1 km Test (2022–2024)',
+    num: '05',
+    title: '1 km Temperature Results (2022–2024 Test)',
     goldTop: false,
     grow: false,
     body: (
@@ -686,18 +610,17 @@ const CARD_REGISTRY = {
         <div className="stat-row">
           <div className="stat-box accent">
             <div className="stat-val">−40.4%</div>
-            <div className="stat-lbl"><b>Winter (DJF) vs. KED</b><br />0.92 vs. 1.54 °C</div>
+            <div className="stat-lbl"><b>Winter DJF vs KED</b><br />0.92 vs 1.54 °C</div>
           </div>
           <div className="stat-box">
             <div className="stat-val">0.915 °C</div>
-            <div className="stat-lbl"><b>1 km Test (50% hidden)</b><br />−23.5% vs. KED · −73.7% vs. OK</div>
+            <div className="stat-lbl"><b>1 km Test (50% hidden)</b><br />−23.5% vs KED</div>
           </div>
           <div className="stat-box">
             <div className="stat-val">1.189 °C</div>
-            <div className="stat-lbl"><b>Real Stations (Elev-Adj)</b><br />Beats KED (1.33 °C)</div>
+            <div className="stat-lbl"><b>Real SMN (Elev-Adj)</b><br />Beats KED (1.33 °C)</div>
           </div>
         </div>
-
         <table>
           <thead>
             <tr>
@@ -705,7 +628,7 @@ const CARD_REGISTRY = {
               <th className="num">OK</th>
               <th className="num">KED</th>
               <th className="num">PnP</th>
-              <th className="num">FlowDPS (Ours)</th>
+              <th className="num">FlowDPS</th>
               <th className="num">Grid (KED→Ours)</th>
             </tr>
           </thead>
@@ -727,14 +650,6 @@ const CARD_REGISTRY = {
               <td className="num">1.15 → <b className="best">0.90</b></td>
             </tr>
             <tr>
-              <td>Grid · Random 80%</td>
-              <td className="num">3.63</td>
-              <td className="num">1.29</td>
-              <td className="num">4.25</td>
-              <td className="num best">1.23 <span className="delta">(−5%)</span></td>
-              <td className="num">1.24 → 1.30</td>
-            </tr>
-            <tr>
               <td>Grid · Valais block</td>
               <td className="num">3.80</td>
               <td className="num">1.42</td>
@@ -743,7 +658,7 @@ const CARD_REGISTRY = {
               <td className="num">1.10 → <b className="best">0.92</b></td>
             </tr>
             <tr>
-              <td>Grid · Alpine &gt;1.5k m</td>
+              <td>Grid · Alpine &gt;1.5k</td>
               <td className="num">6.87</td>
               <td className="num">1.98</td>
               <td className="num">3.99</td>
@@ -751,10 +666,10 @@ const CARD_REGISTRY = {
               <td className="num">1.42 → <b className="best">1.24</b></td>
             </tr>
             <tr className="highlight-row">
-              <td><b>Real · Random 50% (Adj)</b></td>
+              <td><b>Real · Rand 50% (Adj)</b></td>
               <td className="num">3.93</td>
               <td className="num">1.33</td>
-              <td className="num">—</td>
+              <td className="num">n/a</td>
               <td className="num best">1.19 <span className="delta">(−10%)</span></td>
               <td className="num">1.22 → <b className="best">0.92</b></td>
             </tr>
@@ -762,24 +677,23 @@ const CARD_REGISTRY = {
               <td><b>Real · Alpine &gt;1.5k (Adj)</b></td>
               <td className="num">7.79</td>
               <td className="num">2.18</td>
-              <td className="num">—</td>
+              <td className="num">n/a</td>
               <td className="num best">1.84 <span className="delta">(−16%)</span></td>
               <td className="num">1.48 → <b className="best">1.20</b></td>
             </tr>
           </tbody>
         </table>
-
         <div className="fig">
           <div className="fig-wrap"><img src="poster_fig3_benchmarks_2panel.png" alt="1 km Benchmarks" /></div>
-          <div className="cap"><b>Figure 3:</b> (a) FlowDPS beats KED across 20–80% sparsity while PnP-Flow degrades. (b) Daily lapse-rate adjustment closes the sub-grid gap on operational SwissMetNet stations.</div>
+          <div className="cap"><b>Figure 3:</b> (a) FlowDPS beats KED across 20% to 80% sparsity while PnP-Flow degrades. (b) Daily Ridge elevation adjustment reduces real-station error.</div>
         </div>
       </>
     ),
   },
 
   precip: {
-    num: '07',
-    title: 'Precipitation Extension — 1 km RhiresD (log1p OT-CFM)',
+    num: '06',
+    title: '1 km Precipitation Extension (RhiresD)',
     goldTop: true,
     grow: true,
     body: (
@@ -787,17 +701,17 @@ const CARD_REGISTRY = {
         <table>
           <thead>
             <tr>
-              <th>1 km Test (2022–2024)</th>
+              <th>Split (1 km Test)</th>
               <th className="num">OK CSI<sub>10</sub></th>
               <th className="num">KED CSI<sub>10</sub></th>
-              <th className="num">FlowDPS CSI<sub>10</sub> ↑</th>
-              <th className="num">RMSE (KED→Ours)</th>
+              <th className="num">Ours CSI<sub>10</sub> ↑</th>
+              <th className="num">RMSE (mm)</th>
               <th className="num">PSD (OK→Ours)</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td>Grid · Random 50%</td>
+              <td>Grid · Rand 50%</td>
               <td className="num">0.67</td>
               <td className="num">0.64</td>
               <td className="num best">0.70 <span className="delta">(+9%)</span></td>
@@ -805,7 +719,7 @@ const CARD_REGISTRY = {
               <td className="num">0.29 → <b className="best">0.13</b></td>
             </tr>
             <tr>
-              <td>Grid · Valais block</td>
+              <td>Grid · Valais</td>
               <td className="num">0.45</td>
               <td className="num">0.28</td>
               <td className="num best">0.47 <span className="delta">(+67%)</span></td>
@@ -813,7 +727,7 @@ const CARD_REGISTRY = {
               <td className="num">0.24 → <b className="best">0.09</b></td>
             </tr>
             <tr className="highlight-row">
-              <td><b>Grid · Alpine &gt;1.5k m</b></td>
+              <td><b>Grid · Alpine &gt;1.5k</b></td>
               <td className="num">0.61</td>
               <td className="num">0.54</td>
               <td className="num best">0.73 <span className="delta">(+35%)</span></td>
@@ -821,7 +735,7 @@ const CARD_REGISTRY = {
               <td className="num">0.27 → <b className="best">0.11</b></td>
             </tr>
             <tr className="highlight-row">
-              <td><b>Real SMN · Random 50%</b></td>
+              <td><b>Real · Rand 50%</b></td>
               <td className="num">0.56</td>
               <td className="num">0.54</td>
               <td className="num best">0.62 <span className="delta">(+15%)</span></td>
@@ -832,13 +746,10 @@ const CARD_REGISTRY = {
         </table>
         <div className="fig">
           <div className="fig-wrap"><img src="poster_fig4_rhiresd_section07.png" alt="1 km RhiresD Storm Reconstruction" /></div>
-          <div className="cap">
-            <b>Figure 4 (Alpine Storm 2023-11-14, 50% Hidden):</b> Linear KED hallucinates rainfall on peaks (11.95 mm; OK 8.69 mm), while <code>log1p</code> FM-FlowDPS (<b>5.49 mm, −54%</b>) recovers the Prealpine rain band and Ticino rain shadow.
-          </div>
+          <div className="cap"><b>Figure 4 (Storm 2023-11-14, 50% hidden):</b> KED predicts false rain on high peaks (11.95 mm). Log1p FlowDPS (<b>5.49 mm, −54%</b>) recovers the Prealpine rain band and Ticino rain shadow.</div>
         </div>
-        <ul style={{ marginTop: '2.5mm' }}>
-          <li><b>Zero-inflated generalization:</b> Identical 11.3M backbone + <code>log1p</code> transform beats OK &amp; KED on heavy rain (<code>CSI &gt;10 mm</code>) across all splits and cuts spectral error <b>2.3×</b> vs. OK (<code>SSR = 1.07–1.20</code>).</li>
-          <li><b>Orographic storm fidelity:</b> Captures windward/leeward rain bands on extreme floods (2023-08-27 max 194 mm: <b>11.87</b> vs. KED 14.11 mm) where monotonic elevation drift fails.</li>
+        <ul style={{ marginTop: '2.2mm' }}>
+          <li><b>Heavy rain &amp; sharpness:</b> The same 11.3M model with <code>log1p</code> beats OK and KED on heavy rain (&gt;10 mm), cuts spectral error <b>2.3×</b> vs OK, and wins the 2023-08-27 flood (<b>11.87</b> vs 14.11 mm).</li>
         </ul>
         <div className="meta-foot">
           <span>MeteoSwiss OGD (TabsD, RhiresD, SwissMetNet) · swisstopo</span>
@@ -851,12 +762,17 @@ const CARD_REGISTRY = {
 
 const DEFAULT_LAYOUT = {
   columns: [
-    { id: 'col1', widthMm: 388, cards: ['motivation', 'data', 'method', 'ablations'] },
+    { id: 'col1', widthMm: 402, cards: ['problem_data', 'method', 'ablations'] },
     { id: 'col2', widthMm: null, cards: ['visual', 'results', 'precip'] },
   ],
 };
-const DEFAULT_CARD_HEIGHTS = {};
-const DEFAULT_FONT_SCALE = 2.56;
+const DEFAULT_CARD_HEIGHTS = {
+  problem_data: 378,
+  method: 348,
+  visual: 298,
+  results: 416,
+};
+const DEFAULT_FONT_SCALE = 2.80;
 const DEFAULT_LOGOS = [
   { src: 'logos/usi-logo.svg', alt: 'USI Lugano', heightMm: 52 },
 ];
@@ -867,7 +783,7 @@ const DEFAULT_LOGOS = [
 function cloneLayout(layout) {
   return { columns: layout.columns.map(c => ({ id: c.id, widthMm: c.widthMm, cards: [...c.cards] })) };
 }
-const LS_KEY = 'usiSwissClimatePosterConfigV8';
+const LS_KEY = 'usiSwissClimatePosterV2STE100_c';
 function getFullConfig(layout, cardHeights, fontScale, logos) {
   return { columns: layout.columns, cardHeights, fontScale, logos };
 }
@@ -952,125 +868,52 @@ function PosterApp() {
     setLayout(prev => { const next = cloneLayout(prev); const c = next.columns.find(x => x.id === colId); if (!c) return prev; c.widthMm = widthMm; return next; });
   }
   function setCardHeight(cardId, heightMm) { setCardHeights(prev => ({ ...prev, [cardId]: heightMm })); }
-  function getWaste() {
-    let total = 0; const details = [];
-    document.querySelectorAll('.fig-wrap').forEach(fw => {
-      const img = fw.querySelector('img'); if (!img) return;
-      const fr = fw.getBoundingClientRect(), ir = img.getBoundingClientRect();
-      const wH = Math.abs(fr.height - ir.height), wW = Math.abs(fr.width - ir.width);
-      total += wH + wW;
-      details.push({ card: fw.closest('.card')?.dataset.id, wasteH: Math.round(wH), wasteW: Math.round(wW), pct: Math.round((wH + wW) / (fr.height + fr.width) * 100) });
-    });
-    return { total: Math.round(total), details };
-  }
-  function getLayout() {
-    const s = currentScaleRef.current; const r = [];
-    document.querySelectorAll('#poster > .col').forEach(col => {
-      const cards = [];
-      col.querySelectorAll('.card').forEach(c => {
-        const b = c.getBoundingClientRect();
-        cards.push({ id: c.dataset.id, heightMm: Math.round(b.height / s / MM), grow: c.classList.contains('grow') });
-      });
-      r.push({ colId: col.id, widthMm: Math.round(col.getBoundingClientRect().width / s / MM), cards });
-    });
-    return r;
-  }
-
   function resetLayout() { setLayout(cloneLayout(DEFAULT_LAYOUT)); setCardHeights({ ...DEFAULT_CARD_HEIGHTS }); setFontScaleState(DEFAULT_FONT_SCALE); setLogos([...DEFAULT_LOGOS]); setSelectedCard(null); localStorage.removeItem(LS_KEY); }
-  function saveConfig() { const cfg = getFullConfig(layout, cardHeights, fontScale, logos); const b = new Blob([JSON.stringify(cfg, null, 2) + '\n'], { type: 'application/json' }); const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = 'poster-config.json'; a.click(); URL.revokeObjectURL(u); }
-  function copyConfig() { navigator.clipboard.writeText(JSON.stringify(getFullConfig(layout, cardHeights, fontScale, logos), null, 2)).then(() => alert('Config copied! Paste it back to update defaults.')); }
-  function setFontScale(s) { setFontScaleState(parseFloat(s) || 1.32); }
+  function saveConfig() { const cfg = getFullConfig(layout, cardHeights, fontScale, logos); const b = new Blob([JSON.stringify(cfg, null, 2) + '\n'], { type: 'application/json' }); const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = 'poster-config-v2.json'; a.click(); URL.revokeObjectURL(u); }
+  function copyConfig() { navigator.clipboard.writeText(JSON.stringify(getFullConfig(layout, cardHeights, fontScale, logos), null, 2)).then(() => alert('Config copied!')); }
+  function setFontScale(s) { setFontScaleState(parseFloat(s) || DEFAULT_FONT_SCALE); }
 
-  useEffect(() => { window.posterAPI = { swapCards, moveCard, setColumnWidth, setCardHeight, setFontScale, getWaste, getLayout, getConfig: () => getFullConfig(layout, cardHeights, fontScale, logos), resetLayout, saveConfig, copyConfig }; });
+  useEffect(() => { window.posterAPI = { swapCards, moveCard, setColumnWidth, setCardHeight, setFontScale, resetLayout, saveConfig, copyConfig }; });
 
   function handleSwapClick(cardId, e) { e.stopPropagation(); if (!selectedCard) setSelectedCard(cardId); else if (selectedCard === cardId) setSelectedCard(null); else { swapCards(selectedCard, cardId); setSelectedCard(null); } }
   function handleDropZone(targetColId, position, e) { e.stopPropagation(); if (!selectedCard) return; moveCard(selectedCard, targetColId, position); setSelectedCard(null); }
 
-  function handleColResize(dividerIdx, e) {
-    e.preventDefault(); const handle = e.currentTarget; handle.classList.add('active');
-    const targetColIdx = dividerIdx;
-    const targetEl = document.getElementById(layout.columns[targetColIdx].id);
-    const startX = e.clientX; const scale = currentScaleRef.current;
-    const startW = targetEl.getBoundingClientRect().width / scale;
-    function onMove(ev) { const dx = (ev.clientX - startX) / scale; const newW = Math.max(200, Math.min(580, (startW + dx) / MM)); setLayout(prev => { const next = cloneLayout(prev); next.columns[targetColIdx].widthMm = Math.round(newW); return next; }); }
-    function onUp() { document.removeEventListener('mousemove', onMove); document.removeEventListener('mouseup', onUp); handle.classList.remove('active'); document.body.style.cursor = ''; }
-    document.body.style.cursor = 'col-resize'; document.addEventListener('mousemove', onMove); document.addEventListener('mouseup', onUp);
+  function startColDrag(colIndex, e) {
+    e.preventDefault();
+    const divEl = e.currentTarget; divEl.classList.add('active');
+    const colEl = posterRef.current.children[colIndex * 2];
+    const startX = e.clientX, startW = colEl.getBoundingClientRect().width / currentScaleRef.current / MM;
+    function onMove(ev) { const dx = (ev.clientX - startX) / currentScaleRef.current / MM; setColumnWidth(layout.columns[colIndex].id, Math.max(220, Math.min(560, Math.round(startW + dx)))); }
+    function onUp() { divEl.classList.remove('active'); window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); }
+    window.addEventListener('mousemove', onMove); window.addEventListener('mouseup', onUp);
   }
-
-  function handleRowResize(colId, cardAboveIdx, e) {
-    e.preventDefault(); const handle = e.currentTarget; handle.classList.add('active');
-    const col = layout.columns.find(c => c.id === colId); const aboveId = col.cards[cardAboveIdx];
-    const aboveEl = document.querySelector('[data-id="' + aboveId + '"]'); if (!aboveEl) return;
-    const startY = e.clientY; const scale = currentScaleRef.current; const startH = aboveEl.getBoundingClientRect().height / scale;
-    setCardHeights(prev => ({ ...prev, [aboveId]: startH / MM }));
-    function onMove(ev) { const dy = (ev.clientY - startY) / scale; setCardHeights(prev => ({ ...prev, [aboveId]: Math.max(80, (startH + dy) / MM) })); }
-    function onUp() { document.removeEventListener('mousemove', onMove); document.removeEventListener('mouseup', onUp); handle.classList.remove('active'); document.body.style.cursor = ''; }
-    document.body.style.cursor = 'row-resize'; document.addEventListener('mousemove', onMove); document.addEventListener('mouseup', onUp);
-  }
-
-  function isCardGrow(cardId) {
-    if (cardHeights[cardId] != null) return false;
-    for (const col of layout.columns) {
-      const idx = col.cards.indexOf(cardId); if (idx === -1) continue;
-      const hasGrower = col.cards.some(cid => CARD_REGISTRY[cid]?.grow && cardHeights[cid] == null);
-      if (hasGrower) return CARD_REGISTRY[cardId]?.grow || false;
-      const lastFlexible = [...col.cards].reverse().find(cid => cardHeights[cid] == null);
-      return cardId === lastFlexible;
-    }
-    return false;
-  }
-
-  function renderCard(cardId) {
-    const card = CARD_REGISTRY[cardId]; if (!card) return null;
-    const classes = ['card'];
-    if (card.goldTop) classes.push('gold-top');
-    if (isCardGrow(cardId)) classes.push('grow');
-    if (selectedCard === cardId) classes.push('swap-selected');
-    const style = {}; if (cardHeights[cardId] != null) style.flex = '0 0 ' + cardHeights[cardId] + 'mm';
-    return (
-      <div key={cardId} className={classes.join(' ')} data-id={cardId} style={style}>
-        <div className="swap-handle" title="Click to swap or move card" onClick={(e) => handleSwapClick(cardId, e)}>&#x2725;</div>
-        <h2><span className="num">{card.num}</span>{card.title}</h2>
-        {card.body}
-      </div>
-    );
-  }
-
-  function renderDropZone(colId, position) {
-    const visible = selectedCard !== null;
-    return (<div key={'dz-' + colId + '-' + position} className={'drop-zone' + (visible ? ' visible' : '')} onClick={(e) => handleDropZone(colId, position, e)}>{visible && <div className="drop-zone-inner" />}</div>);
-  }
-
-  function renderColumn(col) {
-    const style = col.widthMm != null ? { flex: '0 0 ' + col.widthMm + 'mm' } : { flex: '1' };
-    const children = [renderDropZone(col.id, 0)];
-    col.cards.forEach((cardId, i) => {
-      children.push(renderCard(cardId));
-      if (i < col.cards.length - 1) children.push(<div key={'row-' + col.id + '-' + i} className="divider row-resize" onMouseDown={(e) => handleRowResize(col.id, i, e)} />);
-      children.push(renderDropZone(col.id, i + 1));
-    });
-    return (<div key={col.id} className="col" id={col.id} style={style}>{children}</div>);
+  function startRowDrag(cardId, e) {
+    e.preventDefault();
+    const divEl = e.currentTarget; divEl.classList.add('active');
+    const cardEl = divEl.previousElementSibling;
+    const startY = e.clientY, startH = cardEl.getBoundingClientRect().height / currentScaleRef.current / MM;
+    function onMove(ev) { const dy = (ev.clientY - startY) / currentScaleRef.current / MM; setCardHeight(cardId, Math.max(120, Math.round(startH + dy))); }
+    function onUp() { divEl.classList.remove('active'); window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); }
+    window.addEventListener('mousemove', onMove); window.addEventListener('mouseup', onUp);
   }
 
   return (
     <>
       <div className="toolbar">
-        <button onClick={() => setPreview(!preview)} style={preview ? { background: '#111111', color: '#FFCC52', borderColor: '#111111' } : {}}>{preview ? 'Edit' : 'Preview'}</button>
-        {!preview && <>
-          <button onClick={() => setFontScale(Math.max(0.85, fontScale - 0.08))}>A−</button>
-          <button onClick={() => setFontScale(fontScale + 0.08)}>A+</button>
-          <button onClick={saveConfig} title="Download poster-config.json">Save</button>
-          <button onClick={copyConfig} title="Copy layout JSON to clipboard">Copy Config</button>
-          <button onClick={resetLayout}>Reset</button>
-        </>}
+        <button onClick={() => setPreview(p => !p)}>{preview ? 'Edit' : 'Preview'}</button>
+        <button onClick={() => setFontScaleState(s => Math.max(1.4, Math.round((s - 0.08) * 100) / 100))}>A-</button>
+        <button onClick={() => setFontScaleState(s => Math.min(3.5, Math.round((s + 0.08) * 100) / 100))}>A+</button>
+        <button onClick={saveConfig}>Save</button>
+        <button onClick={copyConfig}>Copy Config</button>
+        <button onClick={resetLayout}>Reset</button>
       </div>
 
       <div className="header">
-        {logos.length > 0 && (
-          <div className="header-logos">
-            {logos.map((logo, i) => (<img key={i} src={logo.src} alt={logo.alt} style={{ height: (logo.heightMm || 44) + 'mm', width: (logo.heightMm || 44) + 'mm' }} />))}
-          </div>
-        )}
+        <div className="header-logos">
+          {logos.map((l, i) => (
+            <img key={i} src={l.src} alt={l.alt} style={{ height: l.heightMm + 'mm', width: l.heightMm + 'mm' }} />
+          ))}
+        </div>
         <div className="header-left">
           <div className="header-kicker">Università della Svizzera italiana · Faculty of Informatics · Generative AI MSc Course</div>
           <h1>Swiss Climate Field Reconstruction via Flow Matching</h1>
@@ -1086,19 +929,43 @@ function PosterApp() {
       </div>
 
       <div className="poster" id="poster" ref={posterRef}>
-        {layout.columns.map((col, colIdx) => {
-          const elements = [];
-          if (colIdx > 0) elements.push(<div key={'col-div-' + colIdx} className="divider col-resize" onMouseDown={(e) => handleColResize(colIdx - 1, e)} />);
-          elements.push(renderColumn(col));
-          return elements;
-        })}
+        {layout.columns.map((col, ci) => (
+          <React.Fragment key={col.id}>
+            {ci > 0 && <div className="divider col-resize" onMouseDown={e => startColDrag(ci - 1, e)} />}
+            <div className="col" id={col.id} style={col.widthMm ? { flex: '0 0 ' + col.widthMm + 'mm' } : { flex: 1 }}>
+              {col.cards.map((cid, idx) => {
+                const c = CARD_REGISTRY[cid];
+                const h = cardHeights[cid];
+                return (
+                  <React.Fragment key={cid}>
+                    <div className={'drop-zone' + (selectedCard && selectedCard !== cid ? ' visible' : '')} onClick={e => handleDropZone(col.id, idx, e)}>
+                      <div className="drop-zone-inner" />
+                    </div>
+                    <div
+                      className={'card' + (c.grow && !h ? ' grow' : '') + (c.goldTop ? ' gold-top' : '') + (selectedCard === cid ? ' swap-selected' : '')}
+                      data-id={cid}
+                      style={h ? { flex: '0 0 ' + h + 'mm' } : undefined}
+                    >
+                      <div className="swap-handle" title="Click to swap or move" onClick={e => handleSwapClick(cid, e)}>❖</div>
+                      <h2><span className="num">{c.num}</span>{c.title}</h2>
+                      {c.body}
+                    </div>
+                    {idx < col.cards.length - 1 && <div className="divider row-resize" onMouseDown={e => startRowDrag(cid, e)} />}
+                  </React.Fragment>
+                );
+              })}
+              <div className={'drop-zone' + (selectedCard ? ' visible' : '')} onClick={e => handleDropZone(col.id, col.cards.length, e)}>
+                <div className="drop-zone-inner" />
+              </div>
+            </div>
+          </React.Fragment>
+        ))}
       </div>
     </>
   );
 }
 
-const root = ReactDOM.createRoot(document.getElementById('root'));
-root.render(<PosterApp />);
+ReactDOM.createRoot(document.getElementById('root')).render(<PosterApp />);
 </script>
 </body>
 </html>
