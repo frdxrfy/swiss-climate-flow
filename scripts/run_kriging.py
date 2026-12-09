@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
 import numpy as np
@@ -10,6 +11,10 @@ import pandas as pd
 from tqdm import tqdm
 
 from swiss_climate_flow.baselines.kriging import predict_ked, predict_ordinary_kriging
+from swiss_climate_flow.baselines.terrain_covariates import (
+    KedCovariateSpec,
+    TerrainCovariateBuilder,
+)
 from swiss_climate_flow.data.dataset import ClimateDataset, select_stratified_days
 from swiss_climate_flow.data.preprocessing import rowcol_to_lv95
 from swiss_climate_flow.eval.metrics import (
@@ -32,8 +37,15 @@ def evaluate_kriging_split(
     obs_matrix: np.ndarray,
     obs_mask: np.ndarray,
     use_station_elev: bool,
+    covariates: TerrainCovariateBuilder | None = None,
+    ridge_alpha: float = 1e-3,
 ) -> tuple[dict[str, float], np.ndarray, np.ndarray]:
-    """Run OK or KED across selected days and compute held-out station & full-grid metrics."""
+    """Run OK, KED, or KED_TERRAIN across selected days; compute station & full-grid metrics.
+
+    KED_TERRAIN adds the covariates of `covariates` (slope, aspect, TPI) to the KED drift.
+    The elevation used at stations is the station altitude for real stations and the grid
+    elevation at the station for grid-consistent pseudo-observations.
+    """
     st_e = ds.stations_meta["east_lv95"].values
     st_n = ds.stations_meta["north_lv95"].values
     st_elev = (
@@ -44,6 +56,20 @@ def evaluate_kriging_split(
     hid_mask = ~obs_mask
     n_hid = int(hid_mask.sum())
     valid_e, valid_n, valid_z = grid_east_m[vm], grid_north_m[vm], ds.dem_m[vm]
+
+    obs_extra = tgt_extra = None
+    if method == "ked_terrain":
+        if covariates is None:
+            raise ValueError("method 'ked_terrain' needs a TerrainCovariateBuilder")
+        st_r, st_c = ds.station_rows, ds.station_cols
+        vr, vc = np.nonzero(vm)
+        obs_extra = covariates(st_r[obs_mask], st_c[obs_mask], st_elev[obs_mask])
+        tgt_extra = np.concatenate(
+            [
+                covariates(st_r[hid_mask], st_c[hid_mask], st_elev[hid_mask]),
+                covariates(vr, vc, valid_z),
+            ]
+        )
 
     n_days = len(day_indices)
     gt_grids = np.asarray(ds.fields[day_indices], dtype=np.float32)
@@ -68,6 +94,19 @@ def evaluate_kriging_split(
         elif method == "ked":
             mu_all, sd_all = predict_ked(
                 st_e[obs_mask], st_n[obs_mask], st_elev[obs_mask], y_obs, tgt_e, tgt_n, tgt_z
+            )
+        elif method == "ked_terrain":
+            mu_all, sd_all = predict_ked(
+                st_e[obs_mask],
+                st_n[obs_mask],
+                st_elev[obs_mask],
+                y_obs,
+                tgt_e,
+                tgt_n,
+                tgt_z,
+                ridge_alpha=ridge_alpha,
+                obs_extra=obs_extra,
+                target_extra=tgt_extra,
             )
         else:
             raise ValueError(f"Unknown method: {method}")
@@ -132,16 +171,38 @@ def main() -> None:
     parser.add_argument("--eval-split", choices=["val", "test"], default="val")
     parser.add_argument("--per-month-per-year", type=int, default=1)
     parser.add_argument("--splits", nargs="*", default=None, help="Optional subset of split names.")
+    parser.add_argument(
+        "--methods", nargs="+", choices=["ok", "ked", "ked_terrain"], default=["ok", "ked"]
+    )
+    parser.add_argument(
+        "--ked-terrain-config",
+        type=Path,
+        default=None,
+        help="JSON with slope_aspect / tpi_radii_km / ridge_alpha (select_ked_covariates.py).",
+    )
+    parser.add_argument("--tag", type=str, default=None, help="Suffix for the output files.")
     args = parser.parse_args()
 
     ds = ClimateDataset.load(args.data_dir, resolution_km=args.resolution)
     day_indices = select_stratified_days(
         ds.dates, ds.split_indices(args.eval_split), per_month_per_year=args.per_month_per_year
     )
+    method_names = ", ".join(m.upper() for m in args.methods)
     print(
-        f"Evaluating OK & KED at {args.resolution} km on {len(day_indices)} stratified "
+        f"Evaluating {method_names} at {args.resolution} km on {len(day_indices)} stratified "
         f"{args.eval_split} days ({ds.dates[day_indices[0]]}..{ds.dates[day_indices[-1]]})..."
     )
+
+    covariates, ked_spec = None, KedCovariateSpec()
+    if "ked_terrain" in args.methods:
+        if args.ked_terrain_config is None:
+            parser.error("--ked-terrain-config is required with --methods ked_terrain")
+        cfg = json.loads(args.ked_terrain_config.read_text(encoding="utf-8"))
+        ked_spec = KedCovariateSpec.from_dict(cfg.get("selected", cfg))
+        covariates = TerrainCovariateBuilder(
+            ds.terrain, ds.terrain_names, ds.dem_m, ds.valid_mask, ked_spec, args.resolution
+        )
+        print(f"KED_TERRAIN covariates: {ked_spec.name} -> {covariates.names}")
 
     rr, cc = np.meshgrid(np.arange(ds.height), np.arange(ds.width), indexing="ij")
     grid_east_m, grid_north_m = rowcol_to_lv95(rr, cc, resolution_km=args.resolution)
@@ -166,7 +227,7 @@ def main() -> None:
         for split_name, obs_mask in tqdm(
             splits.items(), desc=f"Kriging {args.resolution}km ({regime_name})"
         ):
-            for method in ("ok", "ked"):
+            for method in args.methods:
                 metrics, p_grid, s_grid = evaluate_kriging_split(
                     method=method,
                     ds=ds,
@@ -176,6 +237,8 @@ def main() -> None:
                     obs_matrix=obs_mat,
                     obs_mask=obs_mask,
                     use_station_elev=use_st_elev,
+                    covariates=covariates,
+                    ridge_alpha=ked_spec.ridge_alpha,
                 )
                 rows.append(
                     {
@@ -196,6 +259,8 @@ def main() -> None:
     df_res = pd.DataFrame(rows)
     args.outputs_dir.mkdir(parents=True, exist_ok=True)
     stem = f"kriging_{args.eval_split}_{args.resolution}km"
+    if args.tag:
+        stem = f"{stem}_{args.tag}"
     csv_path = args.outputs_dir / f"{stem}.csv"
     df_res.to_csv(csv_path, index=False)
 

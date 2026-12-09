@@ -75,7 +75,34 @@ def main() -> None:
     parser.add_argument("--per-month", type=int, default=4)
     parser.add_argument("--ensemble-size", type=int, default=8)
     parser.add_argument("--guidance-scale", type=float, default=3.5)
+    parser.add_argument(
+        "--guidance-config",
+        type=Path,
+        default=None,
+        help="JSON from sweep_guidance.py with per-regime guidance_scale / obs_noise_std. "
+        "Without it every regime uses --guidance-scale and obs_noise_std = 0.03.",
+    )
+    parser.add_argument("--tag", type=str, default=None, help="Suffix for the output files.")
     args = parser.parse_args()
+
+    guidance = {
+        "grid_consistent": (args.guidance_scale, 0.03),
+        "real_station": (args.guidance_scale, 0.03),
+    }
+    if args.guidance_config is not None:
+        gcfg = json.loads(args.guidance_config.read_text(encoding="utf-8"))
+        guidance = {
+            "grid_consistent": (
+                float(gcfg["grid_consistent"]["guidance_scale"]),
+                float(gcfg["grid_consistent"]["obs_noise_std"]),
+            ),
+            "real_station": (
+                float(gcfg["real_station_elev"]["guidance_scale"]),
+                float(gcfg["real_station_elev"]["obs_noise_std"]),
+            ),
+        }
+    print(f"FlowDPS guidance (scale, obs noise) per regime: {guidance}")
+    suffix = f"_{args.tag}" if args.tag else ""
 
     device = get_device()
     ds = ClimateDataset.load(args.data_dir, resolution_km=1, target="TabsD")
@@ -122,6 +149,9 @@ def main() -> None:
     for regime, sname, obs_mat, use_elev in eval_specs:
         obs_mask = splits[sname]
         hid_mask = ~obs_mask
+        # KED drift elevation must match the observations: grid pseudo-observations carry the
+        # grid-cell elevation, real stations their own altitude (same rule as run_kriging.py).
+        ked_z = st_elev if regime == "real_station" else ds.station_grid_elev_m
         print(f"\n=== {regime} | {sname} (144 days) ===", flush=True)
 
         # 1. Conditional U-Net (batched — finishes 144 days in ~3 seconds!)
@@ -156,11 +186,11 @@ def main() -> None:
                 st_e[obs_mask], st_n[obs_mask], y_obs_raw, grid_e, grid_n
             )
             ked_h, _ = predict_ked(
-                st_e[obs_mask], st_n[obs_mask], st_elev[obs_mask], y_obs_raw,
-                st_e[hid_mask], st_n[hid_mask], st_elev[hid_mask],
+                st_e[obs_mask], st_n[obs_mask], ked_z[obs_mask], y_obs_raw,
+                st_e[hid_mask], st_n[hid_mask], ked_z[hid_mask],
             )
             ked_g, _ = predict_ked(
-                st_e[obs_mask], st_n[obs_mask], st_elev[obs_mask], y_obs_raw,
+                st_e[obs_mask], st_n[obs_mask], ked_z[obs_mask], y_obs_raw,
                 grid_e, grid_n, grid_elev,
             )
 
@@ -181,8 +211,8 @@ def main() -> None:
                 valid_mask=mask_t,
                 ensemble_size=args.ensemble_size,
                 num_steps=40,
-                guidance_scale=args.guidance_scale,
-                obs_noise_std=0.03,
+                guidance_scale=guidance[regime][0],
+                obs_noise_std=guidance[regime][1],
                 max_grad_norm=25.0,
                 seed=3000 + i,
             )
@@ -216,7 +246,7 @@ def main() -> None:
                 )
 
     df_day = pd.DataFrame(per_day_rows)
-    out_day = args.outputs_dir / "tabsd_1km_test_144d_per_day.csv"
+    out_day = args.outputs_dir / f"tabsd_1km_test_144d{suffix}_per_day.csv"
     df_day.to_csv(out_day, index=False)
 
     # Aggregate summary + paired bootstrap 95% CIs (FM vs KED, FM vs Cond-UNet)
@@ -272,8 +302,8 @@ def main() -> None:
                 }
 
     df_sum = pd.DataFrame(summary_rows)
-    df_sum.to_csv(args.outputs_dir / "tabsd_1km_test_144d_summary.csv", index=False)
-    (args.outputs_dir / "tabsd_1km_test_144d_bootstrap.json").write_text(
+    df_sum.to_csv(args.outputs_dir / f"tabsd_1km_test_144d{suffix}_summary.csv", index=False)
+    (args.outputs_dir / f"tabsd_1km_test_144d{suffix}_bootstrap.json").write_text(
         json.dumps(boot_report, indent=2), encoding="utf-8"
     )
     print(f"\nExpanded 144-day benchmark finished in {(time.perf_counter() - t_all) / 60:.1f} min!")

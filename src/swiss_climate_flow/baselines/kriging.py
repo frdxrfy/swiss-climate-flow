@@ -69,6 +69,8 @@ def predict_ked(
     target_elev_m: np.ndarray,
     variogram_model: str = "spherical",
     ridge_alpha: float = 1e-3,
+    obs_extra: np.ndarray | None = None,
+    target_extra: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Kriging with External Drift via Ridge-stabilized Regression Kriging (elevation + E + N).
 
@@ -76,8 +78,15 @@ def predict_ked(
     Ordinary Kriging on the residuals, and combines residual kriging variance with drift
     parameter uncertainty. Mathematically equivalent to KED under stationary residuals
     while remaining numerically stable even at 80% station hold-out.
+
+    Optional obs_extra (N_obs, P) and target_extra (N_tgt, P) add P further drift covariates
+    (e.g. slope, aspect, topographic position; see terrain_covariates.py). They are
+    standardized on the observed stations and ridge-penalized like the other slopes.
     """
     ok = np.isfinite(obs_values) & np.isfinite(obs_elev_m)
+    if obs_extra is not None:
+        obs_extra = np.asarray(obs_extra, dtype=np.float64).reshape(len(obs_values), -1)
+        ok &= np.all(np.isfinite(obs_extra), axis=1)
     xe = obs_east_m[ok] / 1000.0
     yn = obs_north_m[ok] / 1000.0
     ze = obs_elev_m[ok] / 1000.0
@@ -106,8 +115,20 @@ def predict_ked(
         ]
     )
 
+    if obs_extra is not None and obs_extra.shape[1] > 0:
+        assert target_extra is not None, "target_extra is required with obs_extra"
+        ex_obs = obs_extra[ok]
+        ex_tgt = np.asarray(target_extra, dtype=np.float64).reshape(tx.size, -1)
+        mu, sd = ex_obs.mean(axis=0), ex_obs.std(axis=0)
+        keep = sd > 1e-9  # drop covariates that are constant on the observed stations
+        if np.any(keep):
+            X_obs = np.column_stack([X_obs, (ex_obs[:, keep] - mu[keep]) / sd[keep]])
+            X_tgt = np.column_stack(
+                [X_tgt, np.nan_to_num((ex_tgt[:, keep] - mu[keep]) / sd[keep])]
+            )
+
     # Ridge-regularized OLS for external drift (do not penalize intercept)
-    reg = np.diag([0.0, ridge_alpha, ridge_alpha, ridge_alpha])
+    reg = np.diag([0.0] + [ridge_alpha] * (X_obs.shape[1] - 1))
     xtx_inv = np.linalg.inv(X_obs.T @ X_obs + reg)
     beta = xtx_inv @ (X_obs.T @ yv)
     residuals = yv - X_obs @ beta

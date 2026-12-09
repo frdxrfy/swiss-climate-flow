@@ -231,3 +231,78 @@ def test_precip_metrics_bootstrap_and_cond_unet_splat() -> None:
     assert val_g.shape == (16, 24) and wt_g.shape == (16, 24)
     assert abs(val_g[10, 12] - (-1.0)) < 1e-5 and abs(wt_g[10, 12] - 1.0) < 1e-5
     assert abs(val_g[5, 6] - 2.5) < 1e-5 and wt_g[5, 6] > 0.0
+
+
+def test_finite_ensemble_calibration_metrics_are_unbiased() -> None:
+    """A calibrated K-member ensemble must score coverage ~0.90, SSR ~1, and Gaussian CRPS."""
+    from swiss_climate_flow.eval.metrics import spread_skill_ratio
+
+    rng = np.random.default_rng(7)
+    n, k = 40_000, 12
+    mu = rng.normal(0.0, 3.0, n)
+    sig = rng.uniform(0.5, 2.0, n)
+    y_true = mu + sig * rng.normal(size=n)
+    samples = mu[None, :] + sig[None, :] * rng.normal(size=(k, n))
+
+    # Naive [5%, 95%] quantiles of 12 members undercover a calibrated ensemble (~0.78)
+    lo, hi = np.quantile(samples, 0.05, axis=0), np.quantile(samples, 0.95, axis=0)
+    assert np.mean((y_true >= lo) & (y_true <= hi)) < 0.82
+    assert abs(ensemble_coverage_90(y_true, samples) - 0.90) < 0.01
+
+    ens_mean, ens_std = samples.mean(axis=0), samples.std(axis=0)
+    assert spread_skill_ratio(y_true, ens_mean, ens_std) < 0.95
+    assert abs(spread_skill_ratio(y_true, ens_mean, ens_std, ensemble_size=k) - 1.0) < 0.03
+
+    crps_gauss = np.mean(gaussian_crps(y_true, mu, sig))
+    assert abs(np.mean(ensemble_crps(y_true, samples)) - crps_gauss) / crps_gauss < 0.02
+    assert np.mean(ensemble_crps(y_true, samples, fair=False)) > 1.05 * crps_gauss
+
+    # Ties (e.g. dry days): observation equal to every member gets the uniform-PIT value
+    assert abs(ensemble_coverage_90(np.zeros(4), np.zeros((k, 4))) - 0.90) < 1e-9
+
+
+def test_tpi_and_ked_terrain_covariates_capture_valley_cold_pool() -> None:
+    from swiss_climate_flow.baselines.terrain_covariates import (
+        KedCovariateSpec,
+        TerrainCovariateBuilder,
+        smoothed_elevation,
+    )
+
+    # V-shaped valley along column 30 with linear slopes on both sides
+    h, w = 40, 60
+    cols_grid = np.tile(np.arange(w, dtype=float), (h, 1))
+    dem = 500.0 + 40.0 * np.abs(cols_grid - 30.0)
+    mask = np.ones((h, w), dtype=bool)
+    tpi = dem - smoothed_elevation(dem, mask, radius_km=5)
+    assert tpi[20, 30] < -100.0  # valley floor sits below its surroundings
+    assert abs(tpi[20, 10]) < 1e-6  # planar slope has zero topographic position
+
+    # Masked cells are excluded from the window mean instead of pulling it to zero
+    half_mask = mask.copy()
+    half_mask[:, :20] = False
+    flat = np.where(half_mask, 1200.0, 0.0)
+    assert np.allclose(smoothed_elevation(flat, half_mask, radius_km=5)[:, 20:], 1200.0)
+
+    # Temperature with a lapse rate plus a valley cold pool proportional to TPI
+    spec = KedCovariateSpec(tpi_radii_km=(5.0,))
+    terrain = np.zeros((1, h, w), dtype=np.float32)
+    builder = TerrainCovariateBuilder(terrain, ("elevation",), dem, mask, spec)
+    rng = np.random.default_rng(3)
+    rows = rng.uniform(2, h - 3, 120)
+    cols = rng.uniform(2, w - 3, 120)
+    from swiss_climate_flow.data.preprocessing import bilinear_sample_2d
+
+    z = bilinear_sample_2d(dem, rows, cols)
+    cov = builder(rows, cols, z)
+    temp = 12.0 - 0.0065 * z + 0.03 * cov[:, 0] + rng.normal(0.0, 0.1, 120)
+    east, north = cols * 1000.0, rows * 1000.0
+    obs, hid = np.arange(120) < 80, np.arange(120) >= 80
+
+    plain, _ = predict_ked(east[obs], north[obs], z[obs], temp[obs], east[hid], north[hid], z[hid])
+    terr, _ = predict_ked(
+        east[obs], north[obs], z[obs], temp[obs], east[hid], north[hid], z[hid],
+        obs_extra=cov[obs], target_extra=cov[hid],
+    )
+    rmse_plain = np.sqrt(np.mean((plain - temp[hid]) ** 2))
+    rmse_terr = np.sqrt(np.mean((terr - temp[hid]) ** 2))
+    assert rmse_terr < 0.5 * rmse_plain

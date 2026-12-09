@@ -283,7 +283,7 @@ def run_flowdps_precip_split(
         "grid_q99_rel_err": gr_q["q99_rel_err"],
         "grid_crps": float(np.mean(all_grid_crps)),
         "grid_cov90": float(np.mean(all_grid_cov90)),
-        "grid_ssr": spread_skill_ratio(gt_v, pr_v, sd_v),
+        "grid_ssr": spread_skill_ratio(gt_v, pr_v, sd_v, ensemble_size=ensemble_size),
         "grad_ratio": grad_m["grad_ratio"],
         "psd_log_err": psd_err,
         "runtime_s": dt_s,

@@ -1,0 +1,5 @@
+{
+  "selected": {"slope_aspect": false, "tpi_radii_km": [20.0], "ridge_alpha": 1.0},
+  "selected_name": "tpi_20km|ridge=1",
+  "note": "Secondary analysis, not the validation choice. Best candidate containing a TPI covariate on Validation (mean RMSE 1.550, rank 4 of 28; plain KED 1.547). The validation-selected configuration is plain KED (elev_only|ridge=1, 1.546), see ked_terrain_selection_val_1km.json."
+}

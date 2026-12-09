@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import time
 from pathlib import Path
 
@@ -169,6 +170,7 @@ def evaluate_fm_guidance_split(
 
     hid_true = np.concatenate(all_hid_true, axis=0)
     hid_samples_all = np.concatenate(all_hid_samples, axis=1)
+    k_ens = hid_samples_all.shape[0]
     hid_mean = hid_samples_all.mean(axis=0)
     hid_std = hid_samples_all.std(axis=0)
 
@@ -188,7 +190,7 @@ def evaluate_fm_guidance_split(
         "station_r2": st_m["r2"],
         "station_crps": float(np.mean(ensemble_crps(hid_true, hid_samples_all))),
         "station_cov90": ensemble_coverage_90(hid_true, hid_samples_all),
-        "station_ssr": spread_skill_ratio(hid_true, hid_mean, hid_std),
+        "station_ssr": spread_skill_ratio(hid_true, hid_mean, hid_std, ensemble_size=k_ens),
         "djf_station_rmse": djf_rmse,
         "jja_station_rmse": jja_rmse,
         "grid_rmse": grid_m["rmse"],
@@ -230,7 +232,46 @@ def main() -> None:
     parser.add_argument("--flow-dps-real-noise", type=float, default=0.12)
     parser.add_argument("--flow-dps-elev-noise", type=float, default=0.08)
     parser.add_argument("--tag", type=str, default=None)
+    parser.add_argument(
+        "--guidance-config",
+        type=Path,
+        default=None,
+        help="JSON from sweep_guidance.py with per-regime FlowDPS guidance_scale / "
+        "obs_noise_std; overrides --flow-dps-scale/--flow-dps-noise/--flow-dps-elev-noise.",
+    )
+    parser.add_argument(
+        "--elev-adj-only",
+        action="store_true",
+        help="On real stations run only the elevation-adjusted FlowDPS variant.",
+    )
+    parser.add_argument(
+        "--no-save-examples", action="store_true", help="Skip the example-field .npz dump."
+    )
     args = parser.parse_args()
+    if args.elev_adj_only and not args.include_elev_adj:
+        parser.error("--elev-adj-only requires --include-elev-adj")
+
+    grid_params = (args.flow_dps_scale, args.flow_dps_noise)
+    elev_params = (args.flow_dps_scale, args.flow_dps_elev_noise)
+    if args.guidance_config is not None:
+        gcfg = json.loads(args.guidance_config.read_text(encoding="utf-8"))
+        grid_params = (
+            float(gcfg["grid_consistent"]["guidance_scale"]),
+            float(gcfg["grid_consistent"]["obs_noise_std"]),
+        )
+        elev_params = (
+            float(gcfg["real_station_elev"]["guidance_scale"]),
+            float(gcfg["real_station_elev"]["obs_noise_std"]),
+        )
+        print(f"Guidance from {args.guidance_config}: grid={grid_params}, real elev={elev_params}")
+
+    def flow_params(scale: float, noise: float) -> dict:
+        return {
+            "num_steps": args.flow_dps_steps,
+            "guidance_scale": scale,
+            "obs_noise_std": noise,
+            "max_grad_norm": 25.0,
+        }
 
     device = get_device()
     model, ckpt = load_trained_model(args.ckpt, device)
@@ -270,43 +311,20 @@ def main() -> None:
             method_specs = []
             for m in args.methods:
                 if m == "flow_dps":
-                    sig = (
-                        args.flow_dps_real_noise
-                        if regime_name == "real_station"
-                        else args.flow_dps_noise
-                    )
-                    gs = (
-                        max(args.flow_dps_scale - 0.5, 1.5)
-                        if regime_name == "real_station"
-                        else args.flow_dps_scale
-                    )
-                    method_specs.append(
-                        (
-                            "flow_dps",
-                            "FM_FLOW_DPS",
-                            False,
-                            {
-                                "num_steps": args.flow_dps_steps,
-                                "guidance_scale": gs,
-                                "obs_noise_std": sig,
-                                "max_grad_norm": 25.0,
-                            },
-                        )
-                    )
-                    if regime_name == "real_station" and args.include_elev_adj:
+                    if regime_name == "grid_consistent":
                         method_specs.append(
-                            (
-                                "flow_dps",
-                                "FM_FLOW_DPS_ELEV",
-                                True,
-                                {
-                                    "num_steps": args.flow_dps_steps,
-                                    "guidance_scale": args.flow_dps_scale,
-                                    "obs_noise_std": args.flow_dps_elev_noise,
-                                    "max_grad_norm": 25.0,
-                                },
-                            )
+                            ("flow_dps", "FM_FLOW_DPS", False, flow_params(*grid_params))
                         )
+                    else:
+                        if not args.elev_adj_only:
+                            plain = (max(args.flow_dps_scale - 0.5, 1.5), args.flow_dps_real_noise)
+                            method_specs.append(
+                                ("flow_dps", "FM_FLOW_DPS", False, flow_params(*plain))
+                            )
+                        if args.include_elev_adj:
+                            method_specs.append(
+                                ("flow_dps", "FM_FLOW_DPS_ELEV", True, flow_params(*elev_params))
+                            )
                 elif m == "pnp_flow":
                     reg = 0.05 if regime_name == "real_station" else 0.01
                     method_specs.append(
@@ -344,6 +362,9 @@ def main() -> None:
                         "method": method_label,
                         "n_obs": int(obs_mask.sum()),
                         "n_hid": int((~obs_mask).sum()),
+                        "ensemble_size": args.ensemble_size,
+                        "guidance_scale": mparams.get("guidance_scale", np.nan),
+                        "obs_noise_std": mparams.get("obs_noise_std", np.nan),
                         **metrics,
                     }
                 )
@@ -361,7 +382,7 @@ def main() -> None:
     fm_csv = args.outputs_dir / f"fm_guidance_{run_tag}.csv"
     df_fm.to_csv(fm_csv, index=False)
 
-    if saved_examples:
+    if saved_examples and not args.no_save_examples:
         np.savez_compressed(
             args.outputs_dir / f"fm_{run_tag}_examples.npz",
             day_indices=day_indices,

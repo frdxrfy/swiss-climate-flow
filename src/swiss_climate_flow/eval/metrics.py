@@ -35,16 +35,25 @@ def gaussian_crps(y_true: np.ndarray, mean: np.ndarray, std: np.ndarray) -> np.n
     return sig * (z * (2.0 * cdf - 1.0) + 2.0 * pdf - 1.0 / np.sqrt(np.pi))
 
 
-def ensemble_crps(y_true: np.ndarray, samples: np.ndarray) -> np.ndarray:
-    """Empirical CRPS for an ensemble of shape (K, ...), evaluated against y_true (...)."""
+def ensemble_crps(y_true: np.ndarray, samples: np.ndarray, fair: bool = True) -> np.ndarray:
+    """Empirical CRPS for an ensemble of shape (K, ...), evaluated against y_true (...).
+
+    With fair=True (default) the spread term uses 1 / (K (K - 1)) instead of 1 / K^2, so the
+    score is an unbiased estimate of the CRPS of the distribution the members are drawn from
+    (Ferro, 2014). This makes a K-member ensemble directly comparable with the closed-form
+    Gaussian CRPS of the kriging baselines; fair=False penalizes small ensembles.
+    """
     yt = np.asarray(y_true, dtype=np.float64)
     s = np.asarray(samples, dtype=np.float64)
     k = s.shape[0]
     term1 = np.mean(np.abs(s - yt[None, ...]), axis=0)
-    # O(K log K) exact computation of 0.5 / K^2 * sum_{i,j} |s_i - s_j| via sorted samples
+    if k < 2:
+        return term1
+    # O(K log K) exact computation of 0.5 * sum_{i,j} |s_i - s_j| via sorted samples
     s_sorted = np.sort(s, axis=0)
     weights = (2.0 * np.arange(k, dtype=np.float64) - k + 1.0).reshape((k,) + (1,) * yt.ndim)
-    term2 = np.sum(weights * s_sorted, axis=0) / (k * k)
+    half_pair_sum = np.sum(weights * s_sorted, axis=0)
+    term2 = half_pair_sum / (k * (k - 1)) if fair else half_pair_sum / (k * k)
     return term1 - term2
 
 
@@ -59,20 +68,52 @@ def gaussian_coverage_90(y_true: np.ndarray, mean: np.ndarray, std: np.ndarray) 
     return float(np.mean(np.abs(yt[ok] - mu[ok]) <= 1.6448536269514722 * sig[ok]))
 
 
-def ensemble_coverage_90(y_true: np.ndarray, samples: np.ndarray) -> float:
-    """Fraction of y_true falling inside empirical [5%, 95%] interval of ensemble (K, ...)."""
+def ensemble_coverage(y_true: np.ndarray, samples: np.ndarray, level: float = 0.9) -> float:
+    """Rank-based (PIT) central-interval coverage of an ensemble (K, ...), valid for any K.
+
+    The rank of each observation among the K members places its PIT value in a cell of width
+    1 / (K + 1) (wider when the observation ties with members, e.g. dry precipitation days).
+    The score is the fraction of that cell inside [(1 - level) / 2, (1 + level) / 2], so a
+    calibrated ensemble scores `level` in expectation. The naive empirical [5%, 95%] quantile
+    interval does not: for a calibrated Gaussian ensemble it covers only ~72% at K = 8,
+    ~78% at K = 12 and ~81% at K = 16, which understates ensemble calibration.
+    """
     yt = np.asarray(y_true, dtype=np.float64)
     s = np.asarray(samples, dtype=np.float64)
-    lo = np.quantile(s, 0.05, axis=0)
-    hi = np.quantile(s, 0.95, axis=0)
-    ok = np.isfinite(yt) & np.isfinite(lo) & np.isfinite(hi)
+    k = s.shape[0]
+    yt = yt.reshape(-1)
+    s = s.reshape(k, -1)
+    ok = np.isfinite(yt) & np.all(np.isfinite(s), axis=0)
     if not np.any(ok):
         return float("nan")
-    return float(np.mean((yt[ok] >= lo[ok]) & (yt[ok] <= hi[ok])))
+    yt, s = yt[ok], s[:, ok]
+    n_below = np.sum(s < yt[None, :], axis=0)
+    n_ties = np.sum(s == yt[None, :], axis=0)
+    cell_lo = n_below / (k + 1.0)
+    cell_hi = (n_below + n_ties + 1.0) / (k + 1.0)
+    a, b = 0.5 * (1.0 - level), 0.5 * (1.0 + level)
+    overlap = np.clip(np.minimum(cell_hi, b) - np.maximum(cell_lo, a), 0.0, None)
+    return float(np.mean(overlap / (cell_hi - cell_lo)))
 
 
-def spread_skill_ratio(y_true: np.ndarray, mean: np.ndarray, std: np.ndarray) -> float:
-    """Ratio of RMS predictive std (spread) to RMSE of predictive mean (skill). Ideal = 1.0."""
+def ensemble_coverage_90(y_true: np.ndarray, samples: np.ndarray) -> float:
+    """Rank-based 90% coverage of an ensemble (K, ...); see ensemble_coverage."""
+    return ensemble_coverage(y_true, samples, level=0.9)
+
+
+def spread_skill_ratio(
+    y_true: np.ndarray,
+    mean: np.ndarray,
+    std: np.ndarray,
+    ensemble_size: int | None = None,
+) -> float:
+    """Ratio of RMS predictive std (spread) to RMSE of predictive mean (skill). Ideal = 1.0.
+
+    For a Gaussian predictive (kriging, Cond-UNet) leave ensemble_size=None. When mean and std
+    come from a K-member ensemble (std computed with np.std, ddof=0), pass ensemble_size=K to
+    apply the finite-ensemble factor sqrt((K + 1) / (K - 1)) (Fortin et al., 2014): without it a
+    perfectly calibrated ensemble scores sqrt((K - 1) / (K + 1)), e.g. 0.92 at K = 12.
+    """
     yt = np.asarray(y_true, dtype=np.float64).ravel()
     mu = np.asarray(mean, dtype=np.float64).ravel()
     sig = np.asarray(std, dtype=np.float64).ravel()
@@ -81,6 +122,8 @@ def spread_skill_ratio(y_true: np.ndarray, mean: np.ndarray, std: np.ndarray) ->
         return float("nan")
     rmse = np.sqrt(np.mean((mu[ok] - yt[ok]) ** 2))
     spread = np.sqrt(np.mean(sig[ok] ** 2))
+    if ensemble_size is not None and ensemble_size > 1:
+        spread *= np.sqrt((ensemble_size + 1.0) / (ensemble_size - 1.0))
     return float(spread / max(rmse, 1e-8))
 
 
