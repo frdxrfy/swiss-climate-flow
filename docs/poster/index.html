@@ -210,12 +210,12 @@
               <figure class="map"><figcaption>Where it is unsure (spread)</figcaption><img src="assets/t_std.png" alt="Ensemble standard deviation"></figure>
             </div>
             <div class="cbars c4"><div class="cbar s3" data-scale="temp"></div><div class="cbar" data-scale="std"></div></div>
-            <p class="note">FlowDPS keeps the cold air pooled in Alpine valleys that Kriging smooths away. <b>Steps 1–5 explain why and how.</b></p>
+            <p class="note">FlowDPS follows the winter temperature of Alpine slopes and peaks that Kriging’s single lapse rate gets wrong. <b>Steps 1–5 explain why and how.</b></p>
           </div>
           <div class="kpis">
             <div><b>−35%</b><span>winter station error vs. KED: 0.99 vs. 1.52 °C over 144 test days</span></div>
             <div><b>0.92 °C</b><span>station error with half hidden; KED 1.20 °C</span></div>
-            <div><b>1.03</b><span>spread-skill on grid splits, 1 = calibrated; 0.80 on real stations</span></div>
+            <div><b>1.03</b><span>spread-skill with half the grid stations hidden, 1 = calibrated; 0.80 on real stations</span></div>
           </div>
         </div>
       </div>
@@ -228,7 +228,7 @@
         <h2>Kriging assumes one lapse rate. Alpine winters break it.</h2>
         <ul class="small">
           <li><b>Ordinary Kriging</b> ignores terrain; <b>KED</b> adds elevation as one linear drift.</li>
-          <li>Winter inversions and Foehn break that line: valleys get colder than their altitude says.</li>
+          <li>Winter inversions and Foehn break that line: valleys get colder (inversions) or warmer (Foehn) than their altitude says.</li>
         </ul>
         <p class="q">Can one generative prior, guided zero-shot, do better at 1 km?</p>
       </div>
@@ -241,7 +241,7 @@
             </div>
             <div class="cbars c2"><div class="cbar s2" data-scale="err"></div></div>
           </div>
-          <p class="cap">Error on 15 Dec 2022 (prediction − truth), red = too warm. KED is too warm on the valley floors, where cold air pools, and too cold on the ridges. FlowDPS errors are smaller and far less tied to terrain.</p>
+          <p class="cap">Error on 15 Dec 2022 (prediction − truth), red = too warm. With one lapse rate, KED is too cold on the 1,000–2,000 m slopes and too warm on the highest peaks. Above 1,000 m FlowDPS errors are less than half of KED’s.</p>
         </div>
       </div>
     </section>
@@ -349,8 +349,8 @@
       <div class="v">
         <div class="take">
           <p><b>Better where Kriging breaks.</b> −35% station error in winter; lower than KED on every grid split and on real Alpine stations.</p>
-          <p><b>Mostly honest uncertainty.</b> Spread-skill 1.03 on grid splits, but too narrow on real stations (0.80): a station is not its 1 km cell.</p>
-          <p><b>One prior, any stations.</b> Trained without station data, so a new layout needs no retraining; the same network also does daily rain.</p>
+          <p><b>Mostly honest uncertainty.</b> Spread-skill 1.03 with half the grid stations hidden, but too narrow on real stations (0.80): a station is not its 1 km cell.</p>
+          <p><b>One prior, any stations.</b> Trained without station data, so a new layout needs no retraining; the same architecture also does daily rain.</p>
         </div>
       </div>
     </section>
