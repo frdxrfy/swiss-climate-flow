@@ -215,7 +215,7 @@
           <div class="kpis">
             <div><b>−35%</b><span>winter station error vs. KED: 0.99 vs. 1.52 °C over 144 test days</span></div>
             <div><b>0.92 °C</b><span>station error with half hidden; KED 1.20 °C</span></div>
-            <div><b>1.03</b><span>spread-skill on grid splits, 1 = calibrated; 0.77 on real stations</span></div>
+            <div><b>1.03</b><span>spread-skill on grid splits, 1 = calibrated; 0.80 on real stations</span></div>
           </div>
         </div>
       </div>
@@ -298,7 +298,7 @@
         <p class="topic">Results, untouched 1 km test 2022–2024</p>
         <h2>Beats KED on all five grid splits and on real Alpine stations</h2>
         <p class="cap">Ordinary Kriging (3.5–7.8 °C) and PnP-Flow (3.4–4.3 °C) are far behind; PnP-Flow gets worse as stations get sparser.</p>
-        <p class="lim"><b>Where KED still wins.</b> Real stations in Valais (1.52 vs. 1.63 °C) and in summer (0.89 vs. 1.06 °C), and the full grid with 80% hidden (1.24 vs. 1.30 °C).</p>
+        <p class="lim"><b>Where KED still wins.</b> Real stations in Valais (1.52 vs. 1.64 °C) and in summer (0.89 vs. 1.06 °C).</p>
         <p class="lim"><b>Over 144 test days</b> (paired bootstrap, 95% CI) FlowDPS is 0.24 °C [0.19, 0.30] better than KED with half the grid stations hidden and 0.21 °C [0.08, 0.35] better on real Alpine stations; with half the real stations hidden the gap is not significant.</p>
       </div>
       <div class="v">
@@ -315,7 +315,7 @@
                 <tr><td>Station data needed in training</td><td class="w">none</td><td>paired</td></tr>
               </tbody>
             </table>
-            <p class="cap">The Cond-UNet is more accurate on all eight splits (by 0.09–0.42 °C; tied above 1,500 m over 144 days). FlowDPS gives realistic samples, calibrated spread, and needs no retraining for a new station layout.</p>
+            <p class="cap">The Cond-UNet is more accurate on all eight splits (by 0.08–0.41 °C; tied above 1,500 m over 144 days). FlowDPS gives realistic samples, calibrated spread, and needs no retraining for a new station layout.</p>
           </div>
         </div>
       </div>
@@ -349,7 +349,7 @@
       <div class="v">
         <div class="take">
           <p><b>Better where Kriging breaks.</b> −35% station error in winter; lower than KED on every grid split and on real Alpine stations.</p>
-          <p><b>Mostly honest uncertainty.</b> Spread-skill 1.03 on grid splits, but too narrow on real stations (0.77): a station is not its 1 km cell.</p>
+          <p><b>Mostly honest uncertainty.</b> Spread-skill 1.03 on grid splits, but too narrow on real stations (0.80): a station is not its 1 km cell.</p>
           <p><b>One prior, any stations.</b> Trained without station data, so a new layout needs no retraining; the same network also does daily rain.</p>
         </div>
       </div>
@@ -365,14 +365,14 @@
 <script>
 /* ---------- results, from the 1 km test set 2022–2024 ---------- */
 const SPLITS = [  // station RMSE (°C) per hold-out split, 36 stratified test days (README table)
-  { g: 'Grid', s: 'Random 20%', ked: 1.210, ours: 0.886 },
-  { g: 'Grid', s: 'Random 50%', ked: 1.196, ours: 0.915 },
-  { g: 'Grid', s: 'Random 80%', ked: 1.287, ours: 1.226 },
+  { g: 'Grid', s: 'Random 20%', ked: 1.210, ours: 0.846 },
+  { g: 'Grid', s: 'Random 50%', ked: 1.196, ours: 0.921 },
+  { g: 'Grid', s: 'Random 80%', ked: 1.287, ours: 1.161 },
   { g: 'Grid', s: 'Valais block', ked: 1.420, ours: 1.327 },
   { g: 'Grid', s: 'Alpine >1,500 m', ked: 1.981, ours: 1.742 },
-  { g: 'Real stations', s: 'Random 50%', ked: 1.325, ours: 1.189 },
-  { g: 'Real stations', s: 'Valais block', ked: 1.517, ours: 1.634 },
-  { g: 'Real stations', s: 'Alpine >1,500 m', ked: 2.182, ours: 1.843 },
+  { g: 'Real stations', s: 'Random 50%', ked: 1.325, ours: 1.177 },
+  { g: 'Real stations', s: 'Valais block', ked: 1.517, ours: 1.637 },
+  { g: 'Real stations', s: 'Alpine >1,500 m', ked: 2.182, ours: 1.844 },
 ].map(r => { const p = Math.round((r.ours / r.ked - 1) * 100); return { ...r, d: (p > 0 ? '+' : '−') + Math.abs(p) + '%' }; });
 const SCALES = {  // same limits and colour maps as poster_fig2 / poster_fig4
   temp: { min: -7, max: 4.5, ticks: [-6, -4, -2, 0, 2, 4], unit: '°C', stops: ['#053061','#2166ac','#4393c3','#92c5de','#d1e5f0','#f7f7f7','#fddbc7','#f4a582','#d6604d','#b2182b','#67001f'] },

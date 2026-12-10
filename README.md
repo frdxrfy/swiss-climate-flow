@@ -18,42 +18,42 @@ We train a **terrain- and season-conditioned Optimal Transport Conditional Flow 
 
 | Regime | Hidden stations | OK | KED | Cond-UNet | FM-FlowDPS (ours) |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| Grid-consistent | Random 20% | 3.734 | 1.210 | **0.688** | 0.886 |
-| Grid-consistent | Random 50% | 3.483 | 1.196 | **0.740** | 0.915 |
-| Grid-consistent | Random 80% | 3.625 | 1.287 | **0.806** | 1.226 |
+| Grid-consistent | Random 20% | 3.734 | 1.210 | **0.688** | 0.846 |
+| Grid-consistent | Random 50% | 3.483 | 1.196 | **0.740** | 0.921 |
+| Grid-consistent | Random 80% | 3.625 | 1.287 | **0.806** | 1.161 |
 | Grid-consistent | Regional (Valais) | 3.801 | 1.420 | **0.916** | 1.327 |
 | Grid-consistent | High-Alt (>1,500 m) | 6.867 | 1.981 | **1.557** | 1.742 |
-| Real stations¹ | Random 50% | 3.927 | 1.325 | **1.099** | 1.189 |
-| Real stations¹ | Regional (Valais) | 4.150 | 1.517 | **1.280** | 1.634 |
-| Real stations¹ | High-Alt (>1,500 m) | 7.791 | 2.182 | **1.634** | 1.843 |
+| Real stations¹ | Random 50% | 3.927 | 1.325 | **1.099** | 1.177 |
+| Real stations¹ | Regional (Valais) | 4.150 | 1.517 | **1.280** | 1.637 |
+| Real stations¹ | High-Alt (>1,500 m) | 7.791 | 2.182 | **1.634** | 1.844 |
 
 **Full-grid RMSE against `TabsD` (°C)**
 
 | Regime | Hidden stations | OK | KED | Cond-UNet | FM-FlowDPS (ours) |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| Grid-consistent | Random 20% | 3.378 | 1.087 | **0.559** | 0.802 |
-| Grid-consistent | Random 50% | 3.594 | 1.151 | **0.620** | 0.899 |
-| Grid-consistent | Random 80% | 3.809 | 1.244 | **0.724** | 1.299 |
+| Grid-consistent | Random 20% | 3.378 | 1.087 | **0.559** | 0.789 |
+| Grid-consistent | Random 50% | 3.594 | 1.151 | **0.620** | 0.909 |
+| Grid-consistent | Random 80% | 3.809 | 1.244 | **0.724** | 1.173 |
 | Grid-consistent | Regional (Valais) | 3.363 | 1.102 | **0.588** | 0.921 |
 | Grid-consistent | High-Alt (>1,500 m) | 4.787 | 1.421 | **1.086** | 1.241 |
-| Real stations¹ | Random 50% | 3.827 | 1.216 | **0.803** | 0.924 |
+| Real stations¹ | Random 50% | 3.827 | 1.216 | **0.803** | 0.939 |
 | Real stations¹ | Regional (Valais) | 3.491 | 1.178 | **0.736** | 0.930 |
 | Real stations¹ | High-Alt (>1,500 m) | 5.076 | 1.478 | **1.094** | 1.195 |
 
-Random splits are averaged over 3 station layouts. *Grid-consistent*: observations are `TabsD` sampled at the station locations. *Real stations*: observations are the measured `SwissMetNet` daily means.
+Random splits are averaged over 3 station layouts for every method. *Grid-consistent*: observations are `TabsD` sampled at the station locations. *Real stations*: observations are the measured `SwissMetNet` daily means. FM-FlowDPS uses `K = 12` ensemble members and guidance settings chosen on the validation years only (`sweep_guidance.py` → `configs/guidance_1km.json`): guidance scale `3.5`, observation noise `0.03` (grid-consistent) and `0.015` (real stations).
 
-¹ On real stations both neural models use the daily lapse-rate elevation adjustment (Elev-Adj). Without it, FM-FlowDPS scores `1.302` / `1.521` / `2.579 °C` station RMSE on the three real-station splits.
+¹ On real stations both neural models use the daily lapse-rate elevation adjustment (Elev-Adj). Without it FM-FlowDPS is clearly worse on real stations, e.g. `2.579` instead of `1.844 °C` above 1,500 m (earlier run with guidance scale 3.0 and observation noise 0.12).
 
 ## 144 Test Days (`2022–2024`) and Supervised `Cond-UNet` Comparison
 
-**Held-out station RMSE (°C)** over 144 seasonally stratified test days, one station layout per split (`random_50_s0`). KED uses the elevation that matches each regime². The last column is the paired bootstrap 95% CI of the daily RMSE difference (bold when it excludes zero).
+**Held-out station RMSE (°C)** over 144 seasonally stratified test days, one station layout per split (`random_50_s0`), FM-FlowDPS with the validation-selected guidance and `K = 8`. KED uses the elevation that matches each regime². The last column is the paired bootstrap 95% CI of the daily RMSE difference (bold when it excludes zero).
 
 | Regime & split (144 days) | OK | KED | Cond-UNet | FM-FlowDPS (ours) | FM − KED (95% CI) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | Grid-consistent · Random 50% | 3.455 | 1.110 | **0.704** | 0.867 | **−0.243 [−0.304, −0.186]** |
 | Grid-consistent · Regional (Valais) | 3.686 | 1.287 | **0.854** | 1.155 | **−0.132 [−0.246, −0.025]** |
 | Grid-consistent · High-Alt (>1,500 m) | 6.675 | 1.770 | **1.507** | 1.597 | **−0.173 [−0.316, −0.032]** |
-| Real stations¹ · Random 50% | 3.890 | 1.183 | **1.048** | 1.133 | −0.050 [−0.104, +0.003] |
+| Real stations¹ · Random 50% | 3.890 | 1.183 | **1.048** | 1.132 | −0.051 [−0.105, +0.003] |
 | Real stations¹ · Random 50%, winter (DJF, 36 days) | 3.507 | 1.747 | 1.433 | **1.374** | **−0.373 [−0.497, −0.248]** |
 | Real stations¹ · High-Alt (>1,500 m) | 7.610 | 1.918 | **1.683** | 1.703 | **−0.214 [−0.349, −0.081]** |
 
@@ -77,21 +77,22 @@ On the `2023-11-14` Alpine storm (`max 97.7 mm/day`), `FM-FlowDPS` cuts RMSE **�
 - **FM vs. kriging.** FM-FlowDPS has a lower held-out station RMSE than KED on all five grid-consistent splits and on real stations above 1,500 m. Over 144 seasonally stratified test days (paired bootstrap, 95% CI)² the difference is `−0.24 °C [−0.30, −0.19]` on grid-consistent 50% hidden and `−0.21 °C [−0.35, −0.08]` on real stations above 1,500 m. It is not better everywhere: on real stations with 50% hidden the difference is not significant (`−0.05 °C [−0.10, +0.00]`), KED is better in summer (JJA: `+0.17 °C [+0.11, +0.24]`), and in Valais with real stations KED is on par or better.
 - **Winter is where FM helps most.** Over the 144 test days with 50% hidden, winter (DJF) station RMSE drops from `1.52 °C` (KED) to `0.99 °C` (`−35%`) on grid-consistent observations and from `1.75 °C` to `1.37 °C` (`−21%`) on real stations. In summer the two are tied (grid-consistent) or KED is better (real stations). Cold-air pooling and valley inversions are a likely reason: a valley-position covariate helps KED mainly in winter (next point), but it closes only 9–19% of this winter gap.
 - **Does FM win only because it sees more terrain?** FM sees seven terrain channels, while the KED drift uses only elevation and coordinates. We therefore tried 28 KED variants whose drift also includes slope, aspect, and a topographic position index (TPI: elevation minus the mean elevation within 2–20 km, negative in valley bottoms), selected on the validation years only (`select_ked_covariates.py`). No terrain variant beats plain KED on average: the best validation score (`1.546 °C` mean RMSE) is plain KED with a stronger ridge, essentially equal to the default (`1.547 °C`), and the best variant with terrain covariates scores `1.549 °C`. TPI helps in the random and Valais splits but hurts the extrapolation above 1,500 m. The KED in the tables is therefore the validated kriging choice. As a secondary test analysis, KED + TPI (20 km) helps KED in winter (`−0.05 °C` grid-consistent, `−0.07 °C` real stations, both significant), yet FM stays better on grid-consistent 50% (`−0.24 °C [−0.29, −0.18]`) and above 1,500 m (grid `−0.21 [−0.36, −0.07]`, real `−0.18 [−0.33, −0.05]`). In Valais (`−0.08 [−0.19, +0.02]`) and on real stations at 50% (`−0.02 [−0.07, +0.03]`) the difference is not significant.
-- **FM vs. supervised Cond-UNet.** The Cond-UNet uses the same `11.3M` backbone but is trained end-to-end to map station observations to fields. It is more accurate: lower station RMSE on all 8 splits above (by `0.09–0.42 °C`) and lower grid RMSE everywhere. Over 144 days the gap is `+0.16 °C [+0.13, +0.20]` (grid-consistent, 50%) and `+0.08 °C [+0.05, +0.12]` (real, 50%). Above 1,500 m the two are statistically tied (grid `+0.09 [−0.04, +0.21]`, real `+0.02 [−0.08, +0.12]`).
+- **FM vs. supervised Cond-UNet.** The Cond-UNet uses the same `11.3M` backbone but is trained end-to-end to map station observations to fields. It is more accurate: lower station RMSE on all 8 splits above (by `0.08–0.41 °C`) and lower grid RMSE everywhere. Over 144 days the gap is `+0.16 °C [+0.13, +0.20]` (grid-consistent, 50%) and `+0.08 °C [+0.05, +0.12]` (real, 50%). Above 1,500 m the two are statistically tied (grid `+0.09 [−0.04, +0.21]`, real `+0.02 [−0.08, +0.12]`).
 - **What FM offers in exchange.**
   - *No station data in training.* The prior only sees gridded fields; stations enter at inference through the observation operator. The same checkpoint can therefore in principle be reused with a different station network or observation type without retraining, while the Cond-UNet needs paired training data for each setting.
   - *Realistic samples.* Each ensemble member keeps the fine-scale spatial structure of `TabsD` (log-PSD error `0.075` for an FM sample vs. `0.162` for the Cond-UNet mean map, real stations above 1,500 m). The Cond-UNet outputs a single smooth mean map with per-pixel uncertainty.
-  - *Calibrated ensembles on grid-consistent splits.* With the finite-ensemble correction (`K = 12` members), the spread-skill ratio is `1.03` at 50% hidden, `0.98` in Valais and `1.03` above 1,500 m (ideal = 1). Above 1,500 m the Cond-UNet is over-confident (`0.66`).
+  - *Calibrated ensembles on grid-consistent splits.* With the finite-ensemble correction (`K = 12` members), the spread-skill ratio is `1.03` at 50% hidden, `0.98` in Valais and `1.03` above 1,500 m (ideal = 1), and the rank-based 90% coverage is `0.89–0.91`. Above 1,500 m both baselines are over-confident: spread-skill `0.66` (Cond-UNet) and `0.51` (KED), 90% coverage `0.73` and `0.57`.
 - **Daily precipitation (`RhiresD`, `log1p` OT-CFM).** Same backbone, trained on `log1p` fields. FM-FlowDPS has the best heavy-rain detection at held-out stations (`CSI > 10 mm/day`) on 5 of 7 splits, for example `0.73` vs. `0.61 / 0.54` (OK / KED) above 1,500 m and `0.62` vs. `0.56 / 0.54` on real `rre150d0` stations. Its samples also keep realistic spatial structure (log-PSD error 2–2.7× lower than OK on 6 of 7 splits). However, `log1p` OK has the lowest grid RMSE on all splits and the lowest station RMSE on 4 of 7, and with 80% of the stations hidden FM is the weakest of the three. The `2023-11-14` Alpine storm (`5.49` vs. `11.95 mm` RMSE against KED) is a single-day case study.
 - **Negative result: PnP-Flow.** With the current hyperparameters, our PnP-Flow implementation (Martin et al., ICLR 2025) does not work in this setting: held-out station RMSE is `3.4–4.3 °C` on the grid-consistent splits, close to OK. All FM numbers above use FM-FlowDPS.
 - **Poster & figures**: See [docs/poster/swiss_climate_flow_poster_a0.pdf](docs/poster/swiss_climate_flow_poster_a0.pdf) (vertical A0 USI poster) and [docs/poster_figures/](docs/poster_figures) (`fig1`–`fig9`, 300 DPI PNG + vector PDF).
 
-² All 144-day KED figures use the elevation that matches each regime: grid elevation for grid-consistent pseudo-observations, station altitude for real stations (recomputed by `eval_ked_terrain_144d.py`, same rule as `run_kriging.py`). Earlier runs of `eval_tabsd_expanded.py` gave KED the station altitude for grid pseudo-observations too. That penalized KED and overstated FM's grid-consistent gains (`−0.30` instead of `−0.24 °C` at 50% hidden, `−0.64` instead of `−0.17 °C` above 1,500 m). The script is now fixed; real-station results are unchanged.
+² All 144-day KED figures use the elevation that matches each regime: grid elevation for grid-consistent pseudo-observations, station altitude for real stations (same rule as `run_kriging.py`). Earlier runs of `eval_tabsd_expanded.py` gave KED the station altitude for grid pseudo-observations too. That penalized KED and overstated FM's grid-consistent gains (`−0.30` instead of `−0.24 °C` at 50% hidden, `−0.64` instead of `−0.17 °C` above 1,500 m). The script is now fixed; real-station results are unchanged.
 
 ## Limitations
 
 - **The reference grid is itself an interpolation.** `TabsD` is a MeteoSwiss analysis derived from the `SwissMetNet` network. Grid-consistent scores therefore measure how well each method reproduces that analysis, and the FM prior learns its statistics.
-- **Under-dispersed on real stations.** On real stations the FM ensembles are too narrow (spread-skill ratio `0.77` at 50% hidden, vs. `0.94` for KED). The observation noise does not fully cover the mismatch between a point station and a 1 km grid cell.
+- **Under-dispersed on real stations.** On real stations the FM ensembles are too narrow (spread-skill ratio `0.80` at 50% hidden and in Valais, vs. `0.94` / `0.84` for KED). The observation noise does not fully cover the mismatch between a point station and a 1 km grid cell, and tuning it does not fix this: every setting tried on the validation years stays at `0.68–0.74`.
+- **Guidance selection.** The guidance settings were selected on one station layout (`random_50_s0`) with `K = 8`. On real stations all observation-noise values tried are within `0.01 °C` of each other on the validation years, so that choice hardly matters.
 - **Confidence intervals.** The 144-day bootstrap resamples days for a single station layout (`random_50_s0`). It does not capture the variability across station layouts.
 
 ## Quickstart & Full Reproduction
@@ -115,8 +116,10 @@ uv run python scripts/run_kriging.py --resolution 1 --eval-split test
 # 5. Train full 1 km OT-CFM prior (Patch4 + time-conditioned full-res refine head)
 uv run python scripts/train_fm.py --config configs/tabsd_1km.yaml
 
-# 6. Run 1 km Test guided inference (grid-consistent + elevation-adjusted real stations, K = 12)
-uv run python scripts/run_guidance.py --ckpt checkpoints/tabsd_1km_main_best.pt --eval-split test --include-elev-adj --flow-dps-scale 3.5 --ensemble-size 12
+# 6. Select FM guidance on Validation only, then run the 1 km Test once with it (K = 12)
+uv run python scripts/sweep_guidance.py
+uv run python scripts/run_guidance.py --ckpt checkpoints/tabsd_1km_main_best.pt --eval-split test --regimes grid_consistent --methods flow_dps --guidance-config configs/guidance_1km.json --ensemble-size 12 --tag tabsd_1km_tuned_test_gc
+uv run python scripts/run_guidance.py --ckpt checkpoints/tabsd_1km_main_best.pt --eval-split test --regimes real_station --methods flow_dps --include-elev-adj --elev-adj-only --splits random_50_s0 random_50_s1 random_50_s2 regional_valais high_alt_1500m --guidance-config configs/guidance_1km.json --ensemble-size 12 --tag tabsd_1km_tuned_test_real
 
 # 7. Run 2 km conditioning ablations (no_terrain & no_calendar)
 uv run python scripts/train_fm.py --config configs/tabsd_2km.yaml --ablation no_terrain --epochs 20
@@ -131,20 +134,20 @@ uv run python scripts/preprocess_rhiresd.py
 uv run python scripts/train_fm.py --config configs/rhiresd_1km.yaml
 uv run python scripts/eval_rhiresd.py --eval-split test
 uv run python scripts/train_cond_unet.py --epochs 30 --eval-split test
-uv run python scripts/eval_tabsd_expanded.py --per-month 4
+uv run python scripts/eval_tabsd_expanded.py --per-month 4 --guidance-config configs/guidance_1km.json --tag tuned
 uv run python scripts/make_overnight_figures.py
 
 # 10. Optional: KED with terrain covariates (selected on Validation) + regime-consistent 144-day KED
 uv run python scripts/select_ked_covariates.py
 uv run python scripts/run_kriging.py --resolution 1 --eval-split test --methods ked_terrain --ked-terrain-config configs/ked_terrain_tpi20.json --tag ked_tpi20
-uv run python scripts/eval_ked_terrain_144d.py --ked-terrain-config configs/ked_terrain_tpi20.json --tag ked_tpi20
+uv run python scripts/eval_ked_terrain_144d.py --per-day-csv outputs/tabsd_1km_test_144d_tuned_per_day.csv --ked-terrain-config configs/ked_terrain_tpi20.json --tag tuned_ked_tpi20
 ```
 
 ## Repository Structure
 
 ```text
 swiss-climate-flow/
-├── configs/                      # tabsd_2km.yaml, tabsd_1km.yaml, rhiresd_1km.yaml, ked_terrain_tpi20.json
+├── configs/                      # Training YAMLs, guidance_1km.json (validation-selected), ked_terrain_tpi20.json
 ├── docs/
 │   ├── OPERATING_PLAN.md         # 14-day project plan
 │   ├── TEAMMATE_REPORT.md        # ASD-STE100 status update
@@ -160,6 +163,7 @@ swiss-climate-flow/
 │   ├── select_ked_covariates.py  # Choose KED terrain covariates on Validation only
 │   ├── train_fm.py               # OT-CFM 2D U-Net training (+ no_terrain / no_calendar ablations)
 │   ├── run_guidance.py           # FM-FlowDPS (± Elev-Adj) and PnP-Flow inference + metrics
+│   ├── sweep_guidance.py         # Choose FlowDPS guidance scale / observation noise on Validation only
 │   ├── train_cond_unet.py        # Supervised Conditional U-Net baseline
 │   ├── eval_tabsd_expanded.py    # 144-day Test benchmark with paired bootstrap CIs
 │   ├── eval_ked_terrain_144d.py  # Adds KED_TERRAIN (and regime-consistent KED) to the 144-day benchmark

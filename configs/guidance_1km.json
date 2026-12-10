@@ -1,0 +1,155 @@
+{
+  "grid_consistent": {
+    "guidance_scale": 3.5,
+    "obs_noise_std": 0.03
+  },
+  "real_station_elev": {
+    "guidance_scale": 3.5,
+    "obs_noise_std": 0.015
+  },
+  "selection": {
+    "criterion": "lowest held-out station RMSE on Validation (2019-2021)",
+    "split": "random_50_s0",
+    "val_days_per_month_per_year": 1,
+    "ensemble_size": 8,
+    "num_steps": 40,
+    "edge_rule": "extend the grid once by one step if the best value lies on its edge",
+    "candidates": [
+      {
+        "regime": "grid_consistent",
+        "guidance_scale": 2.5,
+        "obs_noise_std": 0.03,
+        "station_rmse": 0.9932477432900227,
+        "station_crps": 0.5106574695675894,
+        "station_ssr": 0.9237927600871336,
+        "grid_rmse": 0.9619316581142354
+      },
+      {
+        "regime": "grid_consistent",
+        "guidance_scale": 3.0,
+        "obs_noise_std": 0.03,
+        "station_rmse": 0.9462342672190499,
+        "station_crps": 0.4773761692115184,
+        "station_ssr": 0.9685122884059072,
+        "grid_rmse": 0.9150759669670098
+      },
+      {
+        "regime": "grid_consistent",
+        "guidance_scale": 3.5,
+        "obs_noise_std": 0.03,
+        "station_rmse": 0.9326581066983308,
+        "station_crps": 0.4643822627396702,
+        "station_ssr": 1.0098782751893816,
+        "grid_rmse": 0.8990599187653735
+      },
+      {
+        "regime": "grid_consistent",
+        "guidance_scale": 4.0,
+        "obs_noise_std": 0.03,
+        "station_rmse": 0.9600873431878766,
+        "station_crps": 0.47552037785522067,
+        "station_ssr": 1.032750798441124,
+        "grid_rmse": 0.9258793617756411
+      },
+      {
+        "regime": "real_station_elev",
+        "guidance_scale": 2.5,
+        "obs_noise_std": 0.03,
+        "station_rmse": 1.3576035295064308,
+        "station_crps": 0.7068827830698634,
+        "station_ssr": 0.676591098820533,
+        "grid_rmse": 1.005411971111106
+      },
+      {
+        "regime": "real_station_elev",
+        "guidance_scale": 2.5,
+        "obs_noise_std": 0.08,
+        "station_rmse": 1.3631518993043008,
+        "station_crps": 0.7108617450874888,
+        "station_ssr": 0.6763634632220942,
+        "grid_rmse": 1.0130418279871072
+      },
+      {
+        "regime": "real_station_elev",
+        "guidance_scale": 2.5,
+        "obs_noise_std": 0.12,
+        "station_rmse": 1.3705333182622594,
+        "station_crps": 0.716190263483803,
+        "station_ssr": 0.6758096496542614,
+        "grid_rmse": 1.0228802367598115
+      },
+      {
+        "regime": "real_station_elev",
+        "guidance_scale": 3.0,
+        "obs_noise_std": 0.03,
+        "station_rmse": 1.3253767614031973,
+        "station_crps": 0.6788458278627529,
+        "station_ssr": 0.6918745953406592,
+        "grid_rmse": 0.9603436735883831
+      },
+      {
+        "regime": "real_station_elev",
+        "guidance_scale": 3.0,
+        "obs_noise_std": 0.08,
+        "station_rmse": 1.3307789467470086,
+        "station_crps": 0.6827755630976382,
+        "station_ssr": 0.6908936885782145,
+        "grid_rmse": 0.9682806754459667
+      },
+      {
+        "regime": "real_station_elev",
+        "guidance_scale": 3.0,
+        "obs_noise_std": 0.12,
+        "station_rmse": 1.3381965383154244,
+        "station_crps": 0.6882898396237482,
+        "station_ssr": 0.6891593086065548,
+        "grid_rmse": 0.9789027516829508
+      },
+      {
+        "regime": "real_station_elev",
+        "guidance_scale": 3.5,
+        "obs_noise_std": 0.03,
+        "station_rmse": 1.3163768013659376,
+        "station_crps": 0.6671495055621767,
+        "station_ssr": 0.7153700383447362,
+        "grid_rmse": 0.943790086774581
+      },
+      {
+        "regime": "real_station_elev",
+        "guidance_scale": 3.5,
+        "obs_noise_std": 0.08,
+        "station_rmse": 1.320039154095286,
+        "station_crps": 0.6696590723714739,
+        "station_ssr": 0.7136212231907656,
+        "grid_rmse": 0.9495166031511472
+      },
+      {
+        "regime": "real_station_elev",
+        "guidance_scale": 3.5,
+        "obs_noise_std": 0.12,
+        "station_rmse": 1.3250544996162852,
+        "station_crps": 0.6731440266688257,
+        "station_ssr": 0.7108790097731938,
+        "grid_rmse": 0.9570257095992382
+      },
+      {
+        "regime": "real_station_elev",
+        "guidance_scale": 4.0,
+        "obs_noise_std": 0.03,
+        "station_rmse": 1.3345923394824555,
+        "station_crps": 0.6751341478594215,
+        "station_ssr": 0.7426058645078994,
+        "grid_rmse": 0.9654389833138961
+      },
+      {
+        "regime": "real_station_elev",
+        "guidance_scale": 3.5,
+        "obs_noise_std": 0.015,
+        "station_rmse": 1.315916230231124,
+        "station_crps": 0.6668410681158566,
+        "station_ssr": 0.7155746618841534,
+        "grid_rmse": 0.9430612555725361
+      }
+    ]
+  }
+}
